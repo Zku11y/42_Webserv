@@ -1,32 +1,27 @@
-// #pragma once
+#pragma once
 
-// #include <string>
-// #include <map>
-// #include <cstddef>
-// #include <cstdlib>
-// #include <ctime>
-// #include <sstream>
-// #include "http.hpp"
+#include "../main.hpp"
+#include "../core/server.hpp"
 
-// struct	Session{
-// 	std::string	id;
-// 	size_t		visits;
+#define SS_TIMEOUT (30.0 * 60 * 1000)
 
-// 	Session() : visits(0) {}
-// };
+class	sessionManager
+{
+	friend class Execution;
 
-// class	sessionManager{
-// 	private:
-// 		std::map<std::string, Session>	sessions;
+	private:
+		std::map<std::string, Session>	ss_total;
 
-// 		std::string	generateSessionId();
+		std::string	generateSessionId();
+        double get_time();
 
-// 	public:
-// 		sessionManager();
-// 		~sessionManager();
+	public:
+		sessionManager();
+		~sessionManager();
 
-// 		Session&	createSession();
-// 		Session*	findSession(const std::string& id);
-// 		Session&	retreiveSession(const HttpRequest& request, bool& created);
-// };
+		Session&	createSession();
+		Session*	findSession(const std::string& id);
+		bool	deletSession(const std::string& id);
+		void	cleanSession();
+};
 

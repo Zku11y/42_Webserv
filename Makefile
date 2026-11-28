@@ -1,7 +1,6 @@
 CC = c++
 
 CFLAGS = -Wall -Werror -Wextra -std=c++98
-# CFLAGS =  -std=c++98
 
 SRC = 	src/core/server.cpp\
 		src/http/config.cpp\
@@ -9,19 +8,22 @@ SRC = 	src/core/server.cpp\
 		src/http/http.cpp\
 		src/http/http_helper.cpp\
 		src/http/response.cpp\
+		src/http/session.cpp\
 		src/Execution/Exec_Rsp.cpp\
 		src/Execution/Exec_Cgi.cpp
 
 OBJ = $(SRC:.cpp=.o)
 
 HEAD = 	inc/core/server.hpp\
+		inc/Execution/Execution.hpp\
 		inc/http/config.hpp\
 		inc/http/configParser.hpp\
 		inc/http/http.hpp\
 		inc/http/response.hpp\
-		inc/Execution/Execution.hpp
+		inc/http/session.hpp\
+		inc/main.hpp
 
-NAME = sr
+NAME = webserv
 
 all: $(NAME)
 

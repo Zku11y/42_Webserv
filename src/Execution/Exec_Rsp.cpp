@@ -31,7 +31,7 @@ Execution::Execution(Client& client):
 /*                                              */
 /* **********************************************/
 
-void Execution::ft_handle_resource(Client& client, Config& conf)
+void Execution::ft_handle_resource(Client& client, Config& conf, sessionManager& client_ss)
 {
     if(ft_select_server(conf)==-1)
     {
@@ -66,6 +66,12 @@ void Execution::ft_handle_resource(Client& client, Config& conf)
     if(s_location._returnCode!=0)
     {
         ft_handle_Redirect(client);
+        return;
+    }
+
+    if(req.path=="/session" && req.method=="GET")
+    {
+        ft_handle_session(client, client_ss);
         return;
     }
 
@@ -973,6 +979,77 @@ void Execution::ft_handle_Redirect(Client& client)
     return;
 }
 
+
+/* **********************************************/
+/*                                              */
+/*                  Session :                   */
+/*                                              */
+/* **********************************************/
+
+Session*  Execution::ft_check_existe(sessionManager& client_ss)
+{
+    std::map<std::string, std::string>::iterator itr= req.headers.find("cookie");
+
+    if(itr==req.headers.end())
+        return NULL;
+
+
+    std::vector<std::string> tmp = ft_split(itr->second, ';');
+
+    for(size_t i = 0; i < tmp.size(); i++)
+    {
+        size_t pos = tmp[i].find('=');
+
+        if(pos == std::string::npos)
+            continue;
+
+        std::string name = ft_trim(tmp[i].substr(0, pos));
+        std::string value = ft_trim(tmp[i].substr(pos + 1));
+
+        if(name == "Session" && !value.empty())
+            return client_ss.findSession(value);
+    }
+
+    return NULL;
+}
+
+void  Execution::ft_handle_session(Client& client, sessionManager& client_ss)
+{
+    Session* tmp_ss=ft_check_existe(client_ss);
+
+    if(req.queryString=="reset=1" && tmp_ss)
+    {
+        client_ss.deletSession(tmp_ss->id);
+        tmp_ss=NULL;
+    }
+
+    if(!tmp_ss)
+    {
+        tmp_ss = &client_ss.createSession();
+        client.rsp.set_cookies.push_back("Session="+tmp_ss->id+"; Path=/");
+    }
+    tmp_ss->visits++;
+
+
+
+    client.rsp.status_code=200;
+
+    if(client.rsp.body_fd!=-1)
+        close(client.rsp.body_fd);
+    client.rsp.body_fd=-1;
+
+    client.rsp.headers["Content-Type"]="application/json";
+    client.rsp.headers["Cache-Control"]="no-store";
+
+    client.rsp.body =
+        "{\"session_id\":\"" + tmp_ss->id +
+        "\",\"visits\":" + ft_to_string(tmp_ss->visits) + "}";
+    client.rsp.body_size=client.rsp.body.size();
+
+    return ;
+}
+
+
 /* **********************************************/
 /*                                              */
 /*                  helpers :                   */
@@ -1058,6 +1135,13 @@ std::string Execution::ft_trim(const std::string& str)
     return str.substr(first, (last - first + 1));
 }
 
+double Execution::get_time(){
+  timeval tv;
+
+  gettimeofday(&tv, NULL);
+
+  return ((double)tv.tv_sec * 1000.0) + ((double)tv.tv_usec / 1000.0);
+}
 
 std::string	Execution::ft_to_lower(const std::string& str) const{
 	std::string	result;

@@ -3,6 +3,8 @@
 HttpResponseBuilder::HttpResponseBuilder() {
 	status_message[200] = "OK";
 	status_message[201] = "Created";
+	status_message[202] = "Accepted";
+	status_message[307] = "Temporary Redirect";
 	status_message[204] = "No Content";
 	status_message[301] = "Moved Permanently";
 	status_message[302] = "Found";

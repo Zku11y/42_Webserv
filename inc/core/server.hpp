@@ -21,6 +21,12 @@
 #define MAX_CGI_HEADERS (16 * 1024)
 #define MAX_CGI_OUTPUT  (128UL * 1024 * 1024)
 
+struct	Session{
+	std::string	id;
+	size_t		visits;
+  double last_activity;
+};
+
 enum states{
   READ,
   WRITE,

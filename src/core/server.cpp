@@ -1,6 +1,7 @@
 #include "../../inc/main.hpp"
 #include "../../inc/core/server.hpp"
 #include "../../inc/Execution/Execution.hpp"
+#include "../../inc/http/session.hpp"
 
 // TODO: any push back and other functions that allocate need to be checked so that they
 //         don't throw and end the whole program
@@ -41,6 +42,7 @@ static void ft_log_request(const HttpRequest& req)
         ft_log("  " << it->first << " : [" << it->second << "]");
     }
 
+
     // Body
     ft_log("\n[BODY]");
     ft_log("Body Size     : " << req.body.size() << " bytes");
@@ -59,12 +61,20 @@ static void ft_log_response(const HttpResponse& rsp)
     ft_log("Status Code   : [" << rsp.status_code << "]");
 
     // Headers
-    ft_log("\n[HEADERS] (" << rsp.headers.size() << ")");
-
+    ft_log("\n[HEADERS] (" << rsp.headers.size()
+        + rsp.set_cookies.size() << ")");
+        
     for (std::map<std::string, std::string>::const_iterator it =
          rsp.headers.begin(); it != rsp.headers.end(); ++it)
     {
         ft_log("  " << it->first << " : [" << it->second << "]");
+    }
+
+    // Set-Cookie headers
+    ft_log("\n[SET-COOKIES] (" << rsp.set_cookies.size() << ")");
+    for(size_t i = 0; i < rsp.set_cookies.size(); i++)
+    {
+        ft_log("  Set-Cookie : [" << rsp.set_cookies[i] << "]");
     }
 
     // Body
@@ -420,6 +430,10 @@ int connection_handler(Config &cfg){
   
   std::vector<ServerConfig> servers = cfg.getServers();
 
+  sessionManager clients_session;//session map;
+  double session_cleanup_t = get_time(); // cleanup timeout
+
+
   for(size_t i = 0; i < servers.size(); i++){
     add_listener(pollfds, serverfds, servers[i]);
   }
@@ -430,7 +444,14 @@ int connection_handler(Config &cfg){
   // ft_log("Prototype listening on http://localhost:"<< client.port);
 
   while(true){
-    // std::cout << "hi\n";
+
+    double t = get_time(); 
+    if(t - session_cleanup_t >= 60000)
+    {   // clean up invalid session evry 60s;
+        clients_session.cleanSession();
+        session_cleanup_t = t;
+    }
+        
     if(pollfds.empty()){
       std::cerr << "All sockets (server and client) were closed\n";
       break;
@@ -571,8 +592,7 @@ int connection_handler(Config &cfg){
           ft_log_request(crnt_client.parsed_req);
           crnt_client.cgi_rsp = CgiState();
           Execution exec_client(crnt_client);
-          exec_client.ft_handle_resource(crnt_client, cfg);
-        
+          exec_client.ft_handle_resource(crnt_client, cfg, clients_session);
           if(crnt_client.status == WAIT){
             crnt_client.t_out = get_time();
             pollfds[i].events = 0; // pause the client's events until cgi finishes

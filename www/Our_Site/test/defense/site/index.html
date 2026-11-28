@@ -28,7 +28,7 @@
     </section>
     <div class="workspace">
       <aside><p class="eyebrow">Collections</p><nav id="collections" aria-label="Case collections"></nav>
-        <p class="aside-note">Start all test listeners with <code>./sr test/test.conf</code>.</p></aside>
+        <p class="aside-note">Start all test listeners with <code>./sr intro.conf</code>.</p></aside>
       <section aria-labelledby="collection-title" class="cases"><div class="section-title"><div><p class="eyebrow" id="category">Mandatory</p><h2 id="collection-title">HTTP basics</h2></div><span id="collection-count"></span></div>
         <p id="collection-note"></p><div id="file-option" hidden><label for="payload">Upload fixture (optional, up to 2 MiB)</label><input type="file" id="payload"></div>
         <div id="case-list"></div>
@@ -37,14 +37,14 @@
     <section id="native" class="guide" hidden>
       <article><h2>Run the supplied binary</h2>
         <p>In another terminal at the project root, run the command below and follow its prompts. The binary runs the individual cases first, then the four worker stages. Browser results apply only to requests sent by this page.</p>
-        <pre><code>./test/tester http://127.0.0.1:8080</code></pre>
+        <pre><code>./www/Our_Site/test/tester http://127.0.0.1:8080</code></pre>
         <ul>
           <li>5 workers × 15 requests · GET /</li>
           <li>20 workers × 5,000 requests · GET /</li>
           <li>128 workers × 50 requests · labeled GET /directory/nop in this binary; the worker actually requests /</li>
           <li>20 workers × 5 requests · POST /directory/youpi.bla with 100,000,000 bytes each</li>
         </ul>
-        <p>The checked-in tester and CGI helper are Linux x86-64 binaries. On another platform use matching builds in <code>test/</code>.</p>
+        <p>The checked-in tester and CGI helper are Linux x86-64 binaries. On another platform use matching builds in <code>www/Our_Site/test/</code>.</p>
       </article>
     </section>
     <p id="announcement" class="sr-only" role="status"></p>

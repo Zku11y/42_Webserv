@@ -154,7 +154,7 @@ function showFallback(error) {
   changeState("unavailable");
   if (resizeObserver) resizeObserver.disconnect();
   cancelAnimationFrame(frame);
-  location.replace("/");
+  location.replace(tester.src);
 }
 
 enter.addEventListener("click", enterConsole);

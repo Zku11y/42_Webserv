@@ -2,48 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141414">
-  <meta name="description" content="Enter the Webserv server room and run live HTTP tests in the console.">
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/intro/intro.css">
-  <title>Server room · 42 Webserv</title>
-  <script type="importmap">
-    {"imports": {"three": "/intro/vendor/three.module.min.js"}}
-  </script>
-  <script type="module" src="/intro/intro.js"></script>
-  <noscript><meta http-equiv="refresh" content="0; url=/"></noscript>
+  <meta http-equiv="refresh" content="0; url=/">
+  <title>Webserv server room</title>
 </head>
 <body>
-  <main id="experience" class="experience" data-state="loading" aria-label="Webserv server room">
-    <canvas id="room" class="room" aria-hidden="true"></canvas>
-    <button id="enter" class="screen-trigger" type="button" hidden>Open Webserv tester</button>
-
-    <div id="crt" class="crt" hidden inert>
-      <div id="display" class="display">
-        <iframe id="tester" title="Webserv test console" src="/"></iframe>
-      </div>
-    </div>
-
-    <button id="back" class="back" type="button" hidden>Back to room</button>
-    <footer id="credits" class="credits" hidden>
-      <details>
-        <summary>Model credits</summary>
-        <div class="credits-content">
-          <p><a href="https://sketchfab.com/3d-models/server-0516ceb2490949428011679fb8bacb0d">Server by MRowa</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The scene animates its original emissive mask.</p>
-          <p><a href="https://sketchfab.com/3d-models/retro-crt-tv-d3025abdf2b64882bf60f207b2042a5c">Retro Crt Tv by meipal</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The scene replaces the screen artwork with the live Webserv tester.</p>
-          <p><a href="/intro/vendor/LICENSE.txt">Three.js r170 license</a></p>
-        </div>
-      </details>
-    </footer>
-  </main>
-  <svg class="filter-definitions" width="0" height="0" aria-hidden="true">
-    <defs>
-      <filter id="crt-curvature" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-        <feImage id="crt-displacement" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="curvature"/>
-        <feDisplacementMap in="SourceGraphic" in2="curvature" scale=".023" xChannelSelector="R" yChannelSelector="G"/>
-      </filter>
-    </defs>
-  </svg>
+  <a href="/">Open the Webserv server room</a>
 </body>
 </html>

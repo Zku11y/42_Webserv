@@ -1,7 +1,6 @@
 import {
   ACESFilmicToneMapping,
   Box3,
-  Color,
   Group,
   MathUtils,
   Mesh,
@@ -22,46 +21,44 @@ import {
 } from "three";
 import { GLTFLoader } from "./vendor/addons/loaders/GLTFLoader.js";
 
-// const MODEL_LAYOUT = {
-//   rack: { x: -.15, y: 0, z: -.68, height: 2.42, yaw: Math.PI / 1.6 },
-//   television: { x: 1.98, y: 0, z: .06, height: 1.37, yaw: -Math.PI / 2 - 0.45 }
-// };
-
-// const ROOM_CAMERA = {
-//   position: new Vector3(0.0, 1.18, 6.15),
-//   target: new Vector3(.56, 1.13, -.30),
-//   fov: 40
-// };
-
 const MODEL_LAYOUT = {
   rack: { x: -.15, y: 0, z: -.68, height: 2.42, yaw: Math.PI / 1.6 },
-  television: { x: 2.3, y: 0, z: 1.06, height: 1.37, yaw: -Math.PI / 2 - .75 }
+  television: { x: 2.3, y: 0, z: 1.06, height: 1.37, yaw: -Math.PI / 2 - .75 },
+  table: { x: 9.5, y: 0, z: 4.65, height: 1.10, yaw: -0.1 }
 };
 
-const ROOM_CAMERA = {
-  position: new Vector3(0.0, 1.18, 6.15),
+const CRT_WIDE_CAMERA = {
+  position: new Vector3(0, 1.18, 6.15),
   target: new Vector3(.56, 1.13, -.30),
   fov: 40
 };
+const MONITOR_WIDE_SCALE = 2.50;
 
 const RACK_GREEN = 0x18ff42;
 const CONCRETE_MAPS = "/assets/Concrete012_1K-PNG/Concrete012_1K-PNG";
 const FLOOR_Y = -.012;
 
 export async function loadRoom(canvas) {
-  const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+  const context = canvas.getContext("webgl2", { antialias: true, alpha: true });
   if (!context) throw new Error("WebGL 2 is unavailable");
 
   const models = new GLTFLoader();
   const textures = new TextureLoader();
-  const [rack, television, map, normalMap] = await Promise.all([
+  const [rack, television, table, monitor, map, normalMap] = await Promise.all([
     models.loadAsync("/assets/server.glb"),
     models.loadAsync("/assets/retro_crt_tv.glb"),
+    models.loadAsync("/assets/office_table.glb"),
+    models.loadAsync("/assets/monitor.glb"),
     textures.loadAsync(`${CONCRETE_MAPS}_Color.png`),
     textures.loadAsync(`${CONCRETE_MAPS}_NormalGL.png`)
   ]);
   map.colorSpace = SRGBColorSpace;
-  return new ServerRoom(canvas, context, rack.scene, television.scene, { map, normalMap });
+  return new ServerRoom(canvas, context, {
+    rack: rack.scene,
+    television: television.scene,
+    table: table.scene,
+    monitor: monitor.scene
+  }, { map, normalMap });
 }
 
 // Put the model base at y = 0 before applying its scale and position.
@@ -83,8 +80,6 @@ function placeModel(model, { x, y, z, height, yaw }) {
 }
 
 function furnish(scene, floorTextures, anisotropy) {
-  scene.background = new Color(0x000000);
-
   const width = 24;
   const depth = 34;
   const tileSize = 2.5;
@@ -179,19 +174,89 @@ function roundedScreenPath(points) {
   return `path("M ${coordinates(start)} ${curves.join(" ")} Z")`;
 }
 
+function openDisplay(mesh) {
+  mesh.geometry.computeBoundingBox();
+  // Leave an opening for the page while the mesh still hides the case behind it.
+  mesh.material = new MeshBasicMaterial({ colorWrite: false });
+  mesh.renderOrder = -1;
+  return mesh.geometry.boundingBox;
+}
+
+function makeCrtDisplay(television) {
+  const glass = television.getObjectByName("Object_9");
+  glass.material.depthWrite = false;
+  glass.material.forceSinglePass = true;
+  glass.material.clearcoatRoughness = .23;
+  glass.material.opacity *= .8;
+
+  const mesh = television.getObjectByName("Object_7");
+  const bounds = openDisplay(mesh);
+  const size = bounds.getSize(new Vector3());
+  const center = bounds.getCenter(new Vector3());
+  center.x = bounds.min.x + size.x * .7;
+  const target = mesh.localToWorld(center);
+  const front = new Vector3(1, 0, 0).transformDirection(mesh.matrixWorld);
+
+  const edge = getScreenPerimeter(mesh.geometry);
+  const perimeter = edge.map(point => mesh.localToWorld(point.clone()));
+  // Local Y runs up the glass and local Z runs toward its left edge.
+  const corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([y, z]) => {
+    const corner = edge.reduce((best, point) =>
+      (point.y - best.y) * y + (point.z - best.z) * z > 0 ? point : best);
+    return mesh.localToWorld(corner.clone());
+  });
+  const scale = mesh.getWorldScale(new Vector3());
+  return {
+    mesh, target, front, corners, perimeter,
+    position: new Vector3(),
+    halfWidth: size.z * scale.z * .47,
+    halfHeight: size.y * scale.y * .467,
+    verticalFit: .8,
+    crtLight: 2
+  };
+}
+
+function makeMonitorDisplay(monitor) {
+  const casing = monitor.getObjectByName("Cube_Case_0").material;
+  casing.color.setHex(0x242a31);
+  casing.roughness = .72;
+
+  const mesh = monitor.getObjectByName("Cube_RenderMonitor_0");
+  const { min, max } = openDisplay(mesh);
+  // The monitor face lies in its local X/Z plane and points along negative Y.
+  const corners = [[min.x, max.z], [max.x, max.z], [max.x, min.z], [min.x, min.z]]
+    .map(([x, z]) => mesh.localToWorld(new Vector3(x, min.y, z)));
+  return {
+    mesh,
+    target: corners[0].clone().lerp(corners[2], .5),
+    front: new Vector3(0, -1, 0).transformDirection(mesh.matrixWorld),
+    corners,
+    position: new Vector3(),
+    halfWidth: corners[0].distanceTo(corners[1]) / 2,
+    halfHeight: corners[0].distanceTo(corners[3]) / 2,
+    verticalFit: .61,
+    crtLight: 5.4
+  };
+}
+
 class ServerRoom {
-  constructor(canvas, context, rackModel, televisionModel, floorTextures) {
+  constructor(canvas, context, models, floorTextures) {
     this.canvas = canvas;
     this.renderer = new WebGLRenderer({ canvas, context });
     this.renderer.setPixelRatio(1);
     this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.camera = new PerspectiveCamera(ROOM_CAMERA.fov, 1, .04, 48);
+    this.camera = new PerspectiveCamera(CRT_WIDE_CAMERA.fov, 1, .04, 48);
     this.scene = new Scene();
     furnish(this.scene, floorTextures, Math.min(4, this.renderer.capabilities.getMaxAnisotropy()));
 
-    const rack = placeModel(rackModel, MODEL_LAYOUT.rack);
-    const television = placeModel(televisionModel, MODEL_LAYOUT.television);
-    this.scene.add(rack, television);
+    const rack = placeModel(models.rack, MODEL_LAYOUT.rack);
+    const television = placeModel(models.television, MODEL_LAYOUT.television);
+    const table = placeModel(models.table, MODEL_LAYOUT.table);
+    const tabletop = new Box3().setFromObject(table, true).max.y;
+    const monitor = placeModel(models.monitor, {
+      x: table.position.x, y: tabletop, z: table.position.z - .18, height: 1.03, yaw: -.13
+    });
+    this.scene.add(rack, television, table, monitor);
 
     const rackMesh = rack.getObjectByName("Server_Body_Placeable_0");
     this.rackMaterial = rackMesh.material;
@@ -207,39 +272,24 @@ class ServerRoom {
       `);
     };
     this.rackLights = addRackLights(this.scene, rackMesh);
-    const glass = television.getObjectByName("Object_9");
-    glass.material.depthWrite = false;
-    glass.material.forceSinglePass = true;
-    this.screen = television.getObjectByName("Object_7");
-    this.screen.geometry.computeBoundingBox();
-    this.screen.material = new MeshBasicMaterial({ color: 0x000000, toneMapped: false });
+    const crt = makeCrtDisplay(television);
+    const desk = makeMonitorDisplay(monitor);
+    this.displays = { crt, monitor: desk };
+    this.wideViews = {
+      crt: { position: new Vector3(), target: CRT_WIDE_CAMERA.target, crtLight: 5.4 },
+      monitor: { position: new Vector3(), target: desk.target, crtLight: desk.crtLight }
+    };
 
-    const bounds = this.screen.geometry.boundingBox;
-    const center = bounds.getCenter(new Vector3());
-    const size = bounds.getSize(new Vector3());
-    center.x = bounds.min.x + size.x * .7;
-    this.screenCenter = this.screen.localToWorld(center.clone());
-    this.screenFront = new Vector3(1, 0, 0).transformDirection(this.screen.matrixWorld);
+    this.screenLight = new PointLight(0xc5d7ff, this.wideViews.crt.crtLight, 3.8);
+    this.screenLight.position.copy(crt.target).addScaledVector(crt.front, .70);
+    const deskLight = new PointLight(0xdbe7ff, 4.8, 4.2);
+    deskLight.position.copy(desk.target).addScaledVector(desk.front, 1.02);
+    deskLight.position.y += .42;
+    this.scene.add(this.screenLight, deskLight);
 
-    const perimeter = getScreenPerimeter(this.screen.geometry);
-    this.screenPerimeter = perimeter.map(point => this.screen.localToWorld(point.clone()));
-    // Local Y runs up the glass and local Z runs toward its left edge.
-    this.screenCorners = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([y, z]) => {
-      const corner = perimeter.reduce((best, point) =>
-        (point.y - best.y) * y + (point.z - best.z) * z > 0 ? point : best);
-      return this.screen.localToWorld(corner.clone());
-    });
-    const screenScale = this.screen.getWorldScale(new Vector3());
-    this.displayHalfHeight = size.y * screenScale.y * .467;
-    this.displayHalfWidth = size.z * screenScale.z * .47;
-
-    this.screenLight = new PointLight(0xffffff, 0, 3.8);
-    this.screenLight.position.copy(this.screenCenter).addScaledVector(this.screenFront, .70);
-    this.scene.add(this.screenLight);
     this.setRackPower(0);
-    this.homePosition = new Vector3();
-    this.focusPosition = new Vector3();
     this.currentTarget = new Vector3();
+    this.moveOrigin = { position: new Vector3(), target: new Vector3(), crtLight: 5.4, clearance: 0 };
     this.raycaster = new Raycaster();
     this.pointer = new Vector2();
   }
@@ -257,57 +307,82 @@ class ServerRoom {
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
 
-    const roomFit = Math.max(1, 1.35 / aspect);
-    this.homePosition.copy(ROOM_CAMERA.position).sub(ROOM_CAMERA.target)
-      .multiplyScalar(roomFit).add(ROOM_CAMERA.target);
-
     const tangent = Math.tan(this.camera.fov * Math.PI / 360);
-    const verticalFit = Math.min(.8, 1 - 114 / height);
-    const focusDistance = Math.max(
-      this.displayHalfWidth / (tangent * aspect * .89),
-      this.displayHalfHeight / (tangent * verticalFit)
-    );
-    this.focusPosition.copy(this.screenCenter).addScaledVector(this.screenFront, focusDistance);
+    for (const display of Object.values(this.displays)) {
+      const verticalFit = Math.min(display.verticalFit, 1 - 114 / height);
+      const distance = Math.max(
+        display.halfWidth / (tangent * aspect * .89),
+        display.halfHeight / (tangent * verticalFit)
+      );
+      display.position.copy(display.target).addScaledVector(display.front, distance);
+      const pixelsPerUnit = height / (tangent * distance);
+      display.width = Math.round(display.halfWidth * pixelsPerUnit);
+      display.height = Math.round(display.halfHeight * pixelsPerUnit);
+    }
 
-    const pixelsPerUnit = height / (tangent * focusDistance);
-    this.displayWidth = Math.round(this.displayHalfWidth * pixelsPerUnit);
-    this.displayHeight = Math.round(this.displayHalfHeight * pixelsPerUnit);
-    return { width: this.displayWidth, height: this.displayHeight };
+    const crtFit = Math.max(1, 1.35 / aspect);
+    this.wideViews.crt.position.copy(CRT_WIDE_CAMERA.position).sub(CRT_WIDE_CAMERA.target)
+      .multiplyScalar(crtFit).add(CRT_WIDE_CAMERA.target);
+
+    const monitor = this.displays.monitor;
+    this.wideViews.monitor.position.copy(monitor.position).sub(monitor.target)
+      .multiplyScalar(MONITOR_WIDE_SCALE).add(monitor.target);
   }
 
-  draw(approach) {
-    this.camera.position.lerpVectors(this.homePosition, this.focusPosition, approach);
-    this.currentTarget.lerpVectors(ROOM_CAMERA.target, this.screenCenter, approach);
+  getView({ screen, wide }) {
+    return wide ? this.wideViews[screen] : this.displays[screen];
+  }
+
+  startMove(destination) {
+    const view = this.getView(destination);
+    this.moveOrigin.position.copy(this.camera.position);
+    this.moveOrigin.target.copy(this.currentTarget);
+    this.moveOrigin.crtLight = this.screenLight.intensity;
+    const travel = Math.abs(view.position.x - this.camera.position.x);
+    this.moveOrigin.clearance = MathUtils.clamp((travel - 2) * .4, 0, 2.2);
+  }
+
+  draw(destination, progress) {
+    const view = this.getView(destination);
+    this.camera.position.lerpVectors(this.moveOrigin.position, view.position, progress);
+    // Pull back during the pan so the camera clears the television and table.
+    this.camera.position.z += this.moveOrigin.clearance * Math.sin(Math.PI * progress);
+    this.currentTarget.lerpVectors(this.moveOrigin.target, view.target, progress);
     this.camera.lookAt(this.currentTarget);
 
-    this.screenLight.intensity = MathUtils.lerp(5.4, 2, approach);
+    this.screenLight.intensity = MathUtils.lerp(this.moveOrigin.crtLight, view.crtLight, progress);
     this.renderer.render(this.scene, this.camera);
   }
 
-  hitsScreen(event) {
+  hitsDisplay(event, name) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.set(
       (event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    return this.raycaster.intersectObject(this.screen, false).length > 0;
+    return this.raycaster.intersectObject(this.displays[name].mesh, false).length > 0;
   }
 
-  getDisplayProjection() {
-    if (this.camera.position.clone().sub(this.screenCenter).dot(this.screenFront) <= 0) return null;
+  getDisplayProjection(name) {
+    const { target, front, corners, perimeter, width, height } = this.displays[name];
+    if (this.camera.position.clone().sub(target).dot(front) <= 0) return null;
 
-    const point = new Vector3();
-    const project = world => {
-      point.copy(world).project(this.camera);
-      return new Vector2((1 + point.x) * this.width / 2, (1 - point.y) * this.height / 2);
-    };
-    const center = project(this.screenCenter);
-    const corners = this.screenCorners.map(world => project(world).lerp(center, -.012));
-    const transform = displayTransform(corners, this.displayWidth, this.displayHeight);
+    const projected = corners.map(point => point.clone().project(this.camera));
+    if (projected.some(point => point.z <= -1 || point.z >= 1)) return null;
+    if (["x", "y"].some(axis => projected.every(point => point[axis] < -1) ||
+      projected.every(point => point[axis] > 1))) return null;
+
+    const pixel = point => new Vector2((1 + point.x) * this.width / 2, (1 - point.y) * this.height / 2);
+    const center = pixel(target.clone().project(this.camera));
+    const pixels = projected.map(pixel);
+    const frame = perimeter ? pixels.map(point => point.lerp(center, -.012)) : pixels;
+    const transform = displayTransform(frame, width, height);
     if (!transform) return null;
 
-    const outline = this.screenPerimeter.map(world => project(world).lerp(center, .022));
-    return { transform, clipPath: roundedScreenPath(outline) };
+    const clipPath = perimeter
+      ? roundedScreenPath(perimeter.map(point => pixel(point.clone().project(this.camera)).lerp(center, .022)))
+      : `polygon(${frame.map(point => `${point.x}px ${point.y}px`).join(",")})`;
+    return { transform, clipPath, width, height };
   }
 }

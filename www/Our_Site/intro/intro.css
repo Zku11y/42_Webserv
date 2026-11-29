@@ -28,17 +28,20 @@ a { color: inherit; text-underline-offset: .25em; }
   height: 100dvh;
   min-height: 24rem;
   overflow: hidden;
+  background: #000;
 }
 
 .room {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
 }
 
 .room.is-targeting { cursor: pointer; }
+.experience[data-state="console"] .room { pointer-events: none; }
 
 .screen-trigger {
   position: absolute;
@@ -51,11 +54,11 @@ a { color: inherit; text-underline-offset: .25em; }
   white-space: nowrap;
 }
 
-.crt {
+.screen {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background: var(--paper);
+  z-index: 0;
+  background: #000;
   pointer-events: none;
 }
 
@@ -64,7 +67,7 @@ a { color: inherit; text-underline-offset: .25em; }
   top: 0;
   left: 0;
   overflow: hidden;
-  background: var(--paper);
+  background: #000;
   transform-origin: 0 0;
 }
 
@@ -75,7 +78,6 @@ a { color: inherit; text-underline-offset: .25em; }
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--paper);
   visibility: hidden;
 }
 
@@ -84,12 +86,18 @@ a { color: inherit; text-underline-offset: .25em; }
 .display::after {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, transparent 56%, #03040652 100%);
+  background:
+    radial-gradient(ellipse 85% 90% at center, #0001 46%, #000a 100%),
+    repeating-linear-gradient(to bottom, transparent 0 2px, #00000018 2px 3px);
+  box-shadow: inset 0 0 clamp(.65rem, 2vw, 1.4rem) #000b;
   pointer-events: none;
   content: "";
 }
 
-.filter-definitions { position: absolute; }
+.experience[data-screen="monitor"] .display::after {
+  background: linear-gradient(135deg, #dbe7ff14, transparent 52%);
+  box-shadow: inset 0 0 .45rem #0007;
+}
 
 .back {
   position: absolute;

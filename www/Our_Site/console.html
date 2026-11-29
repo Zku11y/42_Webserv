@@ -3,31 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141414">
+  <meta name="theme-color" content="#051230">
   <link rel="icon" href="data:,">
-  <title>42 Webserv</title>
+  <title>Webserv</title>
   <style>
+    @font-face {
+      font-family: "BBH Bartle";
+      src: url("assets/bbh-bartle.woff2") format("woff2");
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("assets/jetbrains-mono.woff2") format("woff2");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
     :root {
       color-scheme: dark;
-      --background: #141414;
-      --surface: #1c1b1a;
-      --border: #38332f;
-      --text: #f3efeb;
-      --muted: #beb6b0;
-      --accent: #ff532b;
-      --mono: ui-monospace, "SF Mono", Consolas, monospace;
-      --gutter: clamp(1.15rem, 4vw, 3rem);
-      font: 100%/1.55 system-ui, sans-serif;
+      --background: #051230;
+      --surface: #0b1a39;
+      --field: #08152e;
+      --border: #293c60;
+      --text: #edf2fb;
+      --muted: #aab9d2;
+      --accent: #eb5324;
+      --accent-light: #ff8966;
+      --teal: #00978d;
+      --blue: #819bd6;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+      --gutter: clamp(1rem, 4vw, 3rem);
+      font: 100%/1.55 var(--mono);
       color: var(--text);
       background: var(--background);
     }
 
+    :root.on-display {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    :root.display-scroll { overflow: hidden; }
+
+    .display-scroll body {
+      height: 100vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
     *, *::before, *::after { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; }
+    body { display: flex; min-height: 100vh; flex-direction: column; margin: 0; }
     a { color: inherit; text-underline-offset: .22em; }
     button, input, select, textarea { font: inherit; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
 
     .shell {
       width: min(100%, 73rem);
@@ -39,7 +69,7 @@
       position: sticky;
       top: 0;
       z-index: 1;
-      background: #191817;
+      background: var(--background);
       border-bottom: 1px solid var(--border);
     }
 
@@ -51,23 +81,13 @@
       gap: .4rem 1.5rem;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: .65rem;
-      font: 700 .98rem/1 var(--mono);
-    }
-
-    .brand-mark {
-      display: grid;
-      width: 2.15rem;
-      height: 2.15rem;
-      place-items: center;
-      border-radius: .28rem;
-      background: var(--accent);
-      color: #170c08;
-      font: italic 800 1.1rem/1 var(--mono);
-      letter-spacing: -.1em;
+    .site-logo {
+      display: block;
+      flex: none;
+      width: 6.25rem;
+      height: 1.7rem;
+      object-fit: cover;
+      mix-blend-mode: screen;
     }
 
     .tabs { display: flex; gap: clamp(.55rem, 2vw, 1.4rem); align-self: stretch; }
@@ -79,8 +99,8 @@
       padding-inline: .12rem;
       border-bottom: 2px solid transparent;
       color: var(--muted);
-      font-size: .91rem;
-      font-weight: 650;
+      font-size: .875rem;
+      font-weight: 500;
       text-decoration: none;
       white-space: nowrap;
     }
@@ -88,7 +108,7 @@
     .tab:hover, .tab[aria-selected="true"] { color: var(--text); }
     .tab[aria-selected="true"] { border-bottom-color: var(--accent); }
 
-    main { padding-block: clamp(1.65rem, 5vw, 3.5rem); }
+    main { flex: 1; padding-block: clamp(1.65rem, 5vw, 3.5rem); }
 
     h1, h2, p { margin: 0; }
     h1 {
@@ -97,24 +117,212 @@
       letter-spacing: -.055em;
     }
 
-    h1 span { color: var(--accent); }
-    #overview h1 { font-size: clamp(2.7rem, 7.8vw, 5.2rem); }
-
-    .lede {
-      max-width: 55ch;
-      margin-top: .8rem;
-      color: var(--muted);
-      font-size: clamp(1rem, 2.1vw, 1.16rem);
+    .project-hero {
+      container-type: inline-size;
+      padding-block: clamp(1.5rem, 5vw, 4.5rem) clamp(2.5rem, 7vw, 6rem);
+      background: radial-gradient(ellipse at 50% 22%, #10244b, transparent 68%);
+      text-align: center;
     }
 
-    .components {
+    .project-title {
+      font-family: "BBH Bartle", var(--mono);
+      font-size: min(9.6cqi, 7rem);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -.045em;
+    }
+
+    .owner-one { --owner: var(--accent); }
+    .owner-two { --owner: var(--teal); }
+    .owner-three { --owner: var(--blue); }
+
+    .team, .role-list, .workflow-key, .flow-lane { list-style: none; }
+
+    .team {
       display: grid;
+      width: min(100%, 42rem);
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .8rem;
-      margin-top: clamp(1.5rem, 4vw, 2.75rem);
+      gap: .5rem;
+      margin: clamp(1.8rem, 5vw, 3.8rem) auto 0;
+      padding: 0;
     }
 
-    .panel, .component {
+    .profile {
+      display: grid;
+      justify-items: center;
+      gap: .7rem;
+      color: var(--muted);
+      font-size: .875rem;
+      text-align: center;
+    }
+
+    .portrait {
+      display: block;
+      width: clamp(3.5rem, 9vw, 6.25rem);
+      aspect-ratio: 1;
+      border: 1px solid var(--owner);
+      border-radius: 50%;
+      background: repeating-linear-gradient(135deg, transparent 0 6px, #819bd621 6px 7px), var(--surface);
+    }
+
+    .role-list {
+      width: min(100%, 46rem);
+      margin: 0 auto;
+      padding: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .project-role {
+      display: grid;
+      grid-template-columns: clamp(4.5rem, 16vw, 9rem) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(.65rem, 4vw, 3rem);
+      padding: clamp(1.25rem, 3vw, 2.15rem) clamp(.25rem, 3vw, 2.25rem);
+      border-top: 1px solid var(--border);
+    }
+
+    .project-role .portrait { width: clamp(2.75rem, 6vw, 4.5rem); }
+
+    .role-lines { display: grid; gap: clamp(.45rem, 1.35vw, .85rem); }
+    .role-lines span { height: 2px; border-radius: 1px; background: var(--border); }
+    .role-lines span:last-child { width: 70%; }
+
+    .workflow {
+      margin-top: clamp(4rem, 11vw, 9rem);
+      text-align: center;
+    }
+
+    .workflow h2 {
+      font-size: clamp(2rem, 7vw, 5.25rem);
+      font-weight: 600;
+      letter-spacing: -.075em;
+      line-height: 1.05;
+    }
+
+    .workflow-key {
+      display: flex;
+      width: fit-content;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .45rem clamp(.7rem, 4vw, 1.65rem);
+      margin: 1.6rem auto clamp(1.7rem, 4vw, 2.8rem);
+      padding: .6rem .85rem;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: .875rem;
+    }
+
+    .workflow-key li { display: flex; align-items: center; gap: .45rem; }
+    .workflow-key li::before {
+      width: .45rem;
+      height: .45rem;
+      border-radius: 50%;
+      background: var(--owner);
+      content: "";
+    }
+
+    .flow-chart {
+      --connector: clamp(1.15rem, 3.2vw, 2.15rem);
+      --detail-size: clamp(3.5rem, 12vw, 5.4rem);
+      --wire: #51668e;
+      width: min(100%, 60rem);
+      margin-inline: auto;
+    }
+
+    .flow-node {
+      position: relative;
+      display: grid;
+      width: min(100%, 13rem);
+      min-height: clamp(2.6rem, 6vw, 3.55rem);
+      place-items: center;
+      padding: .35rem;
+      border: 1px solid var(--owner);
+      background: var(--surface);
+      font-size: clamp(.75rem, 1.6vw, 1rem);
+    }
+
+    .flow-detail {
+      width: var(--detail-size);
+      min-height: 0;
+      aspect-ratio: 1;
+      padding: 0;
+      border-radius: 50%;
+      font-size: clamp(.625rem, 1.4vw, .8125rem);
+    }
+
+    .flow-start, .flow-finish { position: relative; display: grid; justify-items: center; }
+    .flow-start { padding-bottom: var(--connector); }
+    .flow-start::after {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      height: var(--connector);
+      border-left: 1px solid var(--wire);
+      content: "";
+    }
+
+    .flow-branches { position: relative; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .flow-merge { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flow-branches::before, .flow-finish::before {
+      position: absolute;
+      top: 0;
+      border-top: 1px solid var(--wire);
+      content: "";
+    }
+
+    .flow-branches::before { inset-inline: calc(100% / 6); }
+    .flow-finish { grid-column: 1 / -1; padding-top: var(--connector); }
+    .flow-finish::before { inset-inline: 25%; }
+
+    .flow-lane {
+      --entry: var(--connector);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--connector);
+      margin: 0;
+      padding: var(--entry) clamp(.25rem, 2vw, 1.1rem) 0;
+    }
+
+    .flow-lane.delayed { --entry: calc(var(--detail-size) + 2 * var(--connector)); }
+    .flow-merge > .flow-lane::after {
+      flex: 1 0 var(--connector);
+      margin-top: calc(-1 * var(--connector));
+      border-left: 1px solid var(--wire);
+      content: "";
+    }
+
+    .flow-lane .flow-node::before, .flow-finish .flow-node::before {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      height: var(--connector);
+      border-left: 1px solid var(--wire);
+      content: "";
+    }
+
+    .flow-lane .flow-node:first-child::before { height: var(--entry); }
+    .flow-lane .flow-node::after, .flow-finish .flow-node::after {
+      position: absolute;
+      top: -.45rem;
+      left: 50%;
+      width: .4rem;
+      height: .4rem;
+      border-right: 1px solid var(--wire);
+      border-bottom: 1px solid var(--wire);
+      transform: translateX(-50%) rotate(45deg);
+      content: "";
+    }
+
+    .site-footer {
+      display: flex;
+      justify-content: center;
+      margin-top: clamp(1.5rem, 5vw, 4rem);
+      padding-block: 1.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .panel {
       min-width: 0;
       padding: clamp(1rem, 2.65vw, 1.55rem);
       border: 1px solid var(--border);
@@ -122,10 +330,7 @@
       background: var(--surface);
     }
 
-    .component { border-top-color: #765044; }
-    .component h2, .panel h2 { font-size: 1.13rem; line-height: 1.3; }
-    .component p { margin-block: .55rem .8rem; color: var(--muted); }
-    .component > code { color: #ec9f89; overflow-wrap: anywhere; }
+    .panel h2 { font-size: 1.13rem; line-height: 1.3; }
     code, pre { font: .875rem/1.5 var(--mono); }
 
     .request-grid {
@@ -144,12 +349,13 @@
       width: 100%;
       min-width: 0;
       padding: .52rem .6rem;
-      border: 1px solid #46403b;
+      border: 1px solid var(--border);
       border-radius: .3rem;
-      background: #151414;
+      background: var(--field);
       color: var(--text);
     }
 
+    ::placeholder { color: var(--muted); opacity: 1; }
     input[list] { padding-right: .32rem; }
     input[type="file"] { white-space: normal; }
     #method, #path, textarea { font: .91rem/1.5 var(--mono); }
@@ -160,19 +366,19 @@
     button {
       min-height: 2.65rem;
       padding: .5rem .9rem;
-      border: 1px solid #514741;
+      border: 1px solid var(--border);
       border-radius: .32rem;
-      background: #242120;
+      background: var(--surface);
       color: var(--text);
       font-size: .93rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    button:hover { background: #312b27; }
+    button:hover { background: #152a50; }
     button:disabled { cursor: wait; opacity: .65; }
-    .primary { border-color: var(--accent); background: var(--accent); color: #170c08; }
-    .primary:hover { border-color: #ff744f; background: #ff744f; }
+    .primary { border-color: var(--accent); background: var(--accent); color: var(--background); }
+    .primary:hover { border-color: var(--accent-light); background: var(--accent-light); }
     .status { margin-top: .55rem; color: var(--muted); overflow-wrap: anywhere; }
     .status[data-tone="ok"] { color: #a9e4ac; }
     .status[data-tone="error"] { color: #ff9c8b; }
@@ -187,7 +393,7 @@
       padding: .7rem;
       overflow: auto;
       border-radius: .3rem;
-      background: #151414;
+      background: var(--field);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
@@ -199,10 +405,10 @@
       margin-top: .55rem;
       border: 1px solid var(--border);
       border-radius: .3rem;
-      background: #0d1117;
+      background: var(--field);
     }
 
-    .download { display: inline-block; margin-top: .65rem; color: #ff9c82; font-size: .9rem; }
+    .download { display: inline-block; margin-top: .65rem; color: var(--accent-light); font-size: .9rem; }
 
     .session-card { max-width: 45rem; margin-top: 1.25rem; }
     .session-metrics {
@@ -220,7 +426,6 @@
     #visit-count { font: 700 2rem/1 var(--mono); letter-spacing: -.04em; }
 
     @media (max-width: 720px) {
-      .components { grid-template-columns: 1fr; }
       .request-grid { grid-template-columns: 1fr; }
     }
 
@@ -232,11 +437,12 @@
     }
 
     @media (max-width: 530px) and (max-height: 400px) {
-      .masthead .shell { padding-top: 0; }
-      .brand { display: none; }
+      .masthead .shell { flex-wrap: nowrap; gap: 0 .65rem; padding-top: 0; }
+      .masthead .site-logo { width: 3.75rem; height: 1.2rem; }
+      .tabs { width: auto; flex: 1; }
+      .tab { font-size: clamp(.65rem, 2.6vw, .84rem); }
       main { padding-block: .75rem; }
       h1 { font-size: clamp(1.5rem, 6.4vw, 2rem); }
-      #overview h1 { font-size: 2.25rem; }
       .request-grid, .session-card { margin-top: .65rem; }
       .session-card { padding: .75rem; }
       .session-metrics {
@@ -252,9 +458,9 @@
 <body>
   <header class="masthead">
     <div class="shell">
-      <div class="brand"><span class="brand-mark">42</span><span>webserv</span></div>
+      <img class="site-logo" src="assets/1337.png" alt="1337" width="447" height="447">
       <div class="tabs" role="tablist" aria-label="Webserv">
-        <a class="tab" id="overview-tab" href="#overview" role="tab" aria-controls="overview" aria-selected="true">Overview</a>
+        <a class="tab" id="project-tab" href="#project" role="tab" aria-controls="project" aria-selected="true">Project</a>
         <a class="tab" id="requests-tab" href="#requests" role="tab" aria-controls="requests" aria-selected="false" tabindex="-1">Request tester</a>
         <a class="tab" id="session-tab" href="#session" role="tab" aria-controls="session" aria-selected="false" tabindex="-1">Sessions</a>
       </div>
@@ -262,30 +468,64 @@
   </header>
 
   <main class="shell">
-    <section id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
-      <h1>42 Webserv<span>.</span></h1>
-      <p class="lede">The 42 subject asks us to build an HTTP server in C++98 using sockets. A single <code>poll()</code> loop lets it manage multiple connections while serving files, receiving uploads, and running CGI.</p>
-      <div class="components">
-        <article class="component">
-          <h2>Server management</h2>
-          <p>The server opens configured listeners and accepts non-blocking connections. Its event loop watches client sockets and CGI pipes, tracks timeouts, and sends each response when the socket is ready.</p>
-          <code>src/core/server.cpp</code>
-        </article>
-        <article class="component">
-          <h2>Configuration and HTTP</h2>
-          <p>The configuration parser reads listeners, locations, and limits. The HTTP parser reads the request line, headers, and body across multiple reads, including chunked bodies. The response serializer writes the HTTP status, headers, and body.</p>
-          <code>src/http/</code>
-        </article>
-        <article class="component">
-          <h2>Execution and CGI</h2>
-          <p>Execution matches the request path to a location and checks its allowed methods. It serves files and error pages, handles uploads, deletions, redirects, and sessions, and runs CGI scripts through pipes.</p>
-          <code>src/Execution/</code>
-        </article>
+    <section id="project" role="tabpanel" aria-labelledby="project-tab" tabindex="0">
+      <div class="project-hero">
+        <h1 class="project-title">WEBSERV</h1>
+        <ul class="team" aria-label="Team members">
+          <li class="profile owner-one"><span class="portrait" aria-hidden="true"></span>[login]</li>
+          <li class="profile owner-two"><span class="portrait" aria-hidden="true"></span>[login]</li>
+          <li class="profile owner-three"><span class="portrait" aria-hidden="true"></span>[login]</li>
+        </ul>
       </div>
+
+      <ul class="role-list" aria-label="Project roles">
+        <li class="project-role owner-one">
+          <div class="profile"><span class="portrait" aria-hidden="true"></span>[role]</div>
+          <div class="role-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </li>
+        <li class="project-role owner-two">
+          <div class="profile"><span class="portrait" aria-hidden="true"></span>[role]</div>
+          <div class="role-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </li>
+        <li class="project-role owner-three">
+          <div class="profile"><span class="portrait" aria-hidden="true"></span>[role]</div>
+          <div class="role-lines" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </li>
+      </ul>
+
+      <section class="workflow" aria-labelledby="workflow-heading">
+        <h2 id="workflow-heading">Execution<br>Workflow</h2>
+        <ul class="workflow-key" aria-label="Workflow legend">
+          <li class="owner-one">[login]</li>
+          <li class="owner-two">[login]</li>
+          <li class="owner-three">[login]</li>
+        </ul>
+        <div class="flow-chart">
+          <div class="flow-start"><p class="flow-node owner-one">[step]</p></div>
+          <div class="flow-branches">
+            <div class="flow-merge">
+              <ol class="flow-lane" aria-label="Left branch">
+                <li class="flow-node flow-detail owner-two">[detail]</li>
+                <li class="flow-node owner-one">[step]</li>
+                <li class="flow-node flow-detail owner-three">[detail]</li>
+              </ol>
+              <ol class="flow-lane delayed" aria-label="Middle branch">
+                <li class="flow-node owner-two">[step]</li>
+                <li class="flow-node owner-two">[step]</li>
+              </ol>
+              <div class="flow-finish"><p class="flow-node owner-one">[step]</p></div>
+            </div>
+            <ol class="flow-lane delayed" aria-label="Right branch">
+              <li class="flow-node owner-three">[step]</li>
+              <li class="flow-node owner-three">[step]</li>
+            </ol>
+          </div>
+        </div>
+      </section>
     </section>
 
     <section id="requests" role="tabpanel" aria-labelledby="requests-tab" tabindex="0" hidden>
-      <h1>Request tester<span>.</span></h1>
+      <h1>Request tester</h1>
       <div class="request-grid">
         <form id="request-form" class="request-form panel" aria-label="Custom request">
           <div class="method-path">
@@ -360,7 +600,7 @@
     </section>
 
     <section id="session" role="tabpanel" aria-labelledby="session-tab" tabindex="0" hidden>
-      <h1>Session management<span>.</span></h1>
+      <h1>Session management</h1>
       <div class="session-card panel">
         <dl class="session-metrics" aria-live="polite" aria-atomic="true">
           <div><dt>Session ID</dt><dd id="session-id">—</dd></div>
@@ -374,6 +614,10 @@
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <img class="site-logo" src="assets/1337.png" alt="1337" width="447" height="447">
+  </footer>
 
   <script>
     const byId = id => document.getElementById(id);
@@ -391,8 +635,11 @@
         item.tabIndex = selected ? 0 : -1;
         byId(item.getAttribute("aria-controls")).hidden = !selected;
       }
-      window.scrollTo(0, 0);
+      const scrollContainer = document.documentElement.classList.contains("display-scroll")
+        ? document.body : document.scrollingElement;
+      scrollContainer.scrollTop = 0;
       if (tab.id === "session-tab" && !sessionReady) loadSession();
+      document.dispatchEvent(new CustomEvent("webserv:tab-change", { detail: tab.hash }));
     }
 
     function goToTab(tab) {

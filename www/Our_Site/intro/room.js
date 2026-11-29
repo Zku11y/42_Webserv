@@ -252,6 +252,13 @@ class ServerRoom {
     const rack = placeModel(models.rack, MODEL_LAYOUT.rack);
     const television = placeModel(models.television, MODEL_LAYOUT.television);
     const table = placeModel(models.table, MODEL_LAYOUT.table);
+    // Write depth for the table surfaces and keep the bolt decal cutouts.
+    table.traverse(object => {
+      if (!object.isMesh) return;
+      object.material.transparent = false;
+      object.material.depthWrite = true;
+      object.material.alphaTest = .5;
+    });
     const tabletop = new Box3().setFromObject(table, true).max.y;
     const monitor = placeModel(models.monitor, {
       x: table.position.x, y: tabletop, z: table.position.z - .18, height: 1.03, yaw: -.13

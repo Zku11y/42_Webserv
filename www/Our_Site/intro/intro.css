@@ -1,10 +1,14 @@
+@font-face {
+  font-family: "Share Tech Mono";
+  src: url("../assets/share-tech-mono.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --paper: #141414;
-  --ink: #f2efed;
-  --muted: #b6afaa;
-  --accent-ink: #ff7956;
-  --gutter: clamp(1rem, 4.5vw, 4.75rem);
+  --ink: #f7f7f7;
+  --accent-ink: #ed7d27;
   background: var(--paper);
   color: var(--ink);
   font: 100%/1.5 system-ui, sans-serif;
@@ -14,7 +18,6 @@
 [hidden] { display: none !important; }
 
 body { margin: 0; }
-a { color: inherit; text-underline-offset: .25em; }
 
 :focus-visible {
   outline: 2px solid var(--accent-ink);
@@ -40,7 +43,7 @@ a { color: inherit; text-underline-offset: .25em; }
   height: 100%;
 }
 
-.room.is-targeting { cursor: pointer; }
+.experience.is-targeting { cursor: pointer; }
 .experience[data-state="console"] .room { pointer-events: none; }
 
 .screen-trigger {
@@ -62,13 +65,50 @@ a { color: inherit; text-underline-offset: .25em; }
   pointer-events: none;
 }
 
-.display {
+.display, .monitor-brand-surface {
   position: absolute;
   top: 0;
   left: 0;
   overflow: hidden;
-  background: #000;
   transform-origin: 0 0;
+}
+
+.display {
+  background: #000;
+  cursor: auto;
+}
+
+.monitor-brand { background: transparent; }
+
+.monitor-brand-art {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+  background: #000;
+  color: #fff;
+  opacity: var(--brand-opacity, 1);
+}
+
+.monitor-brand-art span {
+  font: 400 16cqi/1 "Share Tech Mono", monospace;
+  letter-spacing: .025em;
+}
+
+.monitor-brand-art img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 94%;
+  height: 60%;
+  object-fit: cover;
+}
+
+.monitor-brand[data-monitor="crt"] img {
+  width: 60%;
+  height: 68%;
+  object-fit: contain;
 }
 
 .experience[data-state="console"] .display { pointer-events: auto; }
@@ -87,70 +127,24 @@ a { color: inherit; text-underline-offset: .25em; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 85% 90% at center, #0001 46%, #000a 100%),
+    radial-gradient(ellipse 85% 90% at center, #00000008 46%, #0008 100%),
     repeating-linear-gradient(to bottom, transparent 0 2px, #00000018 2px 3px);
   box-shadow: inset 0 0 clamp(.65rem, 2vw, 1.4rem) #000b;
   pointer-events: none;
   content: "";
 }
 
-.experience[data-screen="monitor"] .display::after {
-  background: linear-gradient(135deg, #dbe7ff14, transparent 52%);
+.experience:not([data-screen="crt"]) .display::after {
+  background: linear-gradient(135deg, #ece2d214, transparent 52%);
   box-shadow: inset 0 0 .45rem #0007;
 }
 
-.experience[data-screen="monitor"]:is([data-state="booting"], [data-state="ready"], [data-state="returning"]) .display::after {
+.experience.is-switching-monitor .display::after {
   background-color: #fff;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .experience[data-screen="monitor"] .display::after { transition: background-color .5s ease; }
+  .experience:not([data-screen="crt"]) .display::after {
+    transition: background-color var(--monitor-fade-duration) ease;
+  }
 }
-
-.back {
-  position: absolute;
-  z-index: 2;
-  top: clamp(.8rem, 2.6vh, 1.6rem);
-  right: var(--gutter);
-  min-height: 2.25rem;
-  padding: .2rem 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: 550 .875rem/1.5 system-ui, sans-serif;
-  text-decoration: underline;
-  text-decoration-color: #7a706b;
-  text-underline-offset: .25em;
-  text-shadow: 0 1px 6px #000, 0 1px 12px #000;
-  cursor: pointer;
-}
-
-.back:hover, .credits a:hover { color: var(--accent-ink); }
-
-.credits {
-  position: absolute;
-  z-index: 2;
-  bottom: clamp(.8rem, 2.6vh, 1.6rem);
-  left: var(--gutter);
-  max-width: min(29rem, calc(100% - 2 * var(--gutter)));
-}
-
-.credits summary {
-  width: fit-content;
-  padding: .3rem 0;
-  color: var(--muted);
-  font-size: .8125rem;
-  text-shadow: 0 1px 6px #000, 0 1px 12px #000;
-  cursor: pointer;
-}
-
-.credits-content {
-  margin-bottom: .55rem;
-  padding: .75rem 1rem;
-  border: 1px solid #43403f;
-  border-radius: .3rem;
-  background: #191818;
-  font-size: .875rem;
-}
-
-.credits-content p { margin: .5rem 0; }

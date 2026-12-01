@@ -187,7 +187,7 @@ function makeCrtDisplay(television) {
   glass.material.depthWrite = false;
   glass.material.forceSinglePass = true;
   glass.material.clearcoatRoughness = .23;
-  glass.material.opacity *= .8;
+  glass.material.opacity *= .68;
 
   const mesh = television.getObjectByName("Object_7");
   const bounds = openDisplay(mesh);
@@ -223,6 +223,7 @@ function makeMonitorDisplay(monitor) {
 
   const mesh = monitor.getObjectByName("Cube_RenderMonitor_0");
   const { min, max } = openDisplay(mesh);
+  mesh.material.toneMapped = false;
   // The monitor face lies in its local X/Z plane and points along negative Y.
   const corners = [[min.x, max.z], [max.x, max.z], [max.x, min.z], [min.x, min.z]]
     .map(([x, z]) => mesh.localToWorld(new Vector3(x, min.y, z)));
@@ -232,6 +233,7 @@ function makeMonitorDisplay(monitor) {
     front: new Vector3(0, -1, 0).transformDirection(mesh.matrixWorld),
     corners,
     position: new Vector3(),
+    cameraTarget: new Vector3(),
     halfWidth: corners[0].distanceTo(corners[1]) / 2,
     halfHeight: corners[0].distanceTo(corners[3]) / 2,
     verticalFit: .61,
@@ -251,6 +253,7 @@ class ServerRoom {
 
     const rack = placeModel(models.rack, MODEL_LAYOUT.rack);
     const television = placeModel(models.television, MODEL_LAYOUT.television);
+    const tableSize = new Box3().setFromObject(models.table, true).getSize(new Vector3());
     const table = placeModel(models.table, MODEL_LAYOUT.table);
     // Write depth for the table surfaces and keep the bolt decal cutouts.
     table.traverse(object => {
@@ -260,10 +263,20 @@ class ServerRoom {
       object.material.alphaTest = .5;
     });
     const tabletop = new Box3().setFromObject(table, true).max.y;
-    const monitor = placeModel(models.monitor, {
-      x: table.position.x, y: tabletop, z: table.position.z - .18, height: 1.03, yaw: -.13
-    });
-    this.scene.add(rack, television, table, monitor);
+    const tableWidth = tableSize.x * table.scale.x;
+    const monitorSize = new Box3().setFromObject(models.monitor, true).getSize(new Vector3());
+    const monitorHeight = Math.min(1.03, tableWidth * .42 * monitorSize.y / monitorSize.x);
+    const monitorOffset = tableWidth / 4;
+
+    const monitors = new Group();
+    monitors.position.copy(table.position);
+    monitors.position.y = tabletop;
+    monitors.rotation.y = MODEL_LAYOUT.table.yaw;
+    const monitorLayout = { y: 0, z: -.18, height: monitorHeight, yaw: 0 };
+    const projectMonitor = placeModel(models.monitor, { ...monitorLayout, x: -monitorOffset });
+    const sessionMonitor = placeModel(models.monitor.clone(true), { ...monitorLayout, x: monitorOffset });
+    monitors.add(projectMonitor, sessionMonitor);
+    this.scene.add(rack, television, table, monitors);
 
     const rackMesh = rack.getObjectByName("Server_Body_Placeable_0");
     this.rackMaterial = rackMesh.material;
@@ -280,17 +293,20 @@ class ServerRoom {
     };
     this.rackLights = addRackLights(this.scene, rackMesh);
     const crt = makeCrtDisplay(television);
-    const desk = makeMonitorDisplay(monitor);
-    this.displays = { crt, monitor: desk };
+    const project = makeMonitorDisplay(projectMonitor);
+    const session = makeMonitorDisplay(sessionMonitor);
+    const deskTarget = project.target.clone().lerp(session.target, .5);
+    this.displays = { crt, project, session };
+    this.deskHalfWidth = tableWidth / 2;
     this.wideViews = {
       crt: { position: new Vector3(), target: CRT_WIDE_CAMERA.target, crtLight: 5.4 },
-      monitor: { position: new Vector3(), target: desk.target, crtLight: desk.crtLight }
+      desk: { position: new Vector3(), target: deskTarget, crtLight: project.crtLight }
     };
 
     this.screenLight = new PointLight(0xc5d7ff, this.wideViews.crt.crtLight, 3.8);
     this.screenLight.position.copy(crt.target).addScaledVector(crt.front, .70);
     const deskLight = new PointLight(0xdbe7ff, 4.8, 4.2);
-    deskLight.position.copy(desk.target).addScaledVector(desk.front, 1.02);
+    deskLight.position.copy(deskTarget).addScaledVector(project.front, 1.02);
     deskLight.position.y += .42;
     this.scene.add(this.screenLight, deskLight);
 
@@ -315,14 +331,35 @@ class ServerRoom {
     this.camera.updateProjectionMatrix();
 
     const tangent = Math.tan(this.camera.fov * Math.PI / 360);
-    for (const display of Object.values(this.displays)) {
+    const { project, session } = this.displays;
+    const deskRight = session.target.clone().sub(project.target);
+    const monitorSpacing = deskRight.length();
+    deskRight.normalize();
+
+    // Leave a clickable part of the neighboring screen in each desk close-up.
+    const neighborPixels = Math.min(72, width * .14);
+    const closeDeskWidth = monitorSpacing / (1 - .04 - neighborPixels / width);
+    const closeDeskDistance = closeDeskWidth / (2 * tangent * aspect);
+    let deskWideDistance;
+
+    for (const [name, display] of Object.entries(this.displays)) {
       const verticalFit = Math.min(display.verticalFit, 1 - 114 / height);
-      const distance = Math.max(
+      const baseDistance = Math.max(
         display.halfWidth / (tangent * aspect * .89),
         display.halfHeight / (tangent * verticalFit)
       );
-      display.position.copy(display.target).addScaledVector(display.front, distance);
-      const pixelsPerUnit = height / (tangent * distance);
+      if (name === "project") deskWideDistance = baseDistance * MONITOR_WIDE_SCALE;
+      const distance = display.cameraTarget ? Math.max(baseDistance, closeDeskDistance) : baseDistance;
+      const target = display.cameraTarget || display.target;
+      if (display.cameraTarget) {
+        const visibleWidth = 2 * tangent * aspect * distance;
+        const neighborEdge = monitorSpacing - display.halfWidth;
+        const offset = Math.max(0, neighborEdge + visibleWidth * neighborPixels / width - visibleWidth / 2);
+        target.copy(display.target).addScaledVector(deskRight, name === "project" ? offset : -offset);
+      }
+      display.position.copy(target).addScaledVector(display.front, distance);
+      let pixelsPerUnit = height / (tangent * distance);
+      if (display.cameraTarget) pixelsPerUnit = Math.max(pixelsPerUnit, 320 / display.halfWidth);
       display.width = Math.round(display.halfWidth * pixelsPerUnit);
       display.height = Math.round(display.halfHeight * pixelsPerUnit);
     }
@@ -331,44 +368,53 @@ class ServerRoom {
     this.wideViews.crt.position.copy(CRT_WIDE_CAMERA.position).sub(CRT_WIDE_CAMERA.target)
       .multiplyScalar(crtFit).add(CRT_WIDE_CAMERA.target);
 
-    const monitor = this.displays.monitor;
-    this.wideViews.monitor.position.copy(monitor.position).sub(monitor.target)
-      .multiplyScalar(MONITOR_WIDE_SCALE).add(monitor.target);
+    const { desk } = this.wideViews;
+    const deskDistance = Math.max(
+      deskWideDistance,
+      this.deskHalfWidth / (tangent * aspect * .89)
+    );
+    desk.position.copy(desk.target).addScaledVector(project.front, deskDistance);
   }
 
   getView({ screen, wide }) {
-    return wide ? this.wideViews[screen] : this.displays[screen];
+    if (!wide) return this.displays[screen];
+    return screen === "crt" ? this.wideViews.crt : this.wideViews.desk;
   }
 
-  startMove(destination) {
+  startMove(destination, betweenMonitors) {
     const view = this.getView(destination);
     this.moveOrigin.position.copy(this.camera.position);
     this.moveOrigin.target.copy(this.currentTarget);
     this.moveOrigin.crtLight = this.screenLight.intensity;
     const travel = Math.abs(view.position.x - this.camera.position.x);
-    this.moveOrigin.clearance = MathUtils.clamp((travel - 2) * .4, 0, 2.2);
+    this.moveOrigin.clearance = betweenMonitors ? 0 : MathUtils.clamp((travel - 2) * .4, 0, 2.2);
   }
 
-  draw(destination, progress) {
+  draw(destination, progress, displayedScreen, showBranding) {
     const view = this.getView(destination);
     this.camera.position.lerpVectors(this.moveOrigin.position, view.position, progress);
-    // Pull back during the pan so the camera clears the television and table.
+    // Leave clearance for pans across the room.
     this.camera.position.z += this.moveOrigin.clearance * Math.sin(Math.PI * progress);
-    this.currentTarget.lerpVectors(this.moveOrigin.target, view.target, progress);
+    this.currentTarget.lerpVectors(this.moveOrigin.target, view.cameraTarget || view.target, progress);
     this.camera.lookAt(this.currentTarget);
 
     this.screenLight.intensity = MathUtils.lerp(this.moveOrigin.crtLight, view.crtLight, progress);
+    for (const name of ["project", "session"]) {
+      this.displays[name].mesh.material.colorWrite = !showBranding && displayedScreen !== name;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
-  hitsDisplay(event, name) {
+  pickDisplay(event, names) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointer.set(
       (event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    return this.raycaster.intersectObject(this.displays[name].mesh, false).length > 0;
+    const meshes = names.map(name => this.displays[name].mesh);
+    const [hit] = this.raycaster.intersectObjects(meshes, false);
+    return names.find(name => this.displays[name].mesh === hit?.object);
   }
 
   getDisplayProjection(name) {

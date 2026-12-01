@@ -13,7 +13,7 @@ make
 ./sr www/intro.conf
 ```
 
-Open [the 3D intro](http://127.0.0.1:8088/intro/). Click the CRT to zoom in and use the tester. **Back to room** returns to the wide shot with the same tester page still open.
+Open [the 3D intro](http://127.0.0.1:8088/intro/). Click the CRT to zoom in and use the tester. In the current demo, press **Esc** to return to the wide shot with the same page open.
 
 [The demo config](www/intro.conf) maps `/intro/` to `www/intro/` and `/assets/` to `www/assets/` on port 8088. That listener also serves the existing Quick tests dashboard at `/`, Manual test at `/manual.html`, and the catalog, uploads, and CGI fixtures. The iframe loads `/` on the same origin as the intro. The config also serves the Intra tester on 8080 and the secondary listener on 8089. If the checkout moves and you use the Intra CGI cases, update the absolute `.bla` helper path to point to the checkout's `test/cgi_tester`.
 
@@ -44,11 +44,13 @@ The browser gets Three.js r170, GLTFLoader, and its dependencies from the [vendo
 | [retro_crt_tv.glb](www/assets/retro_crt_tv.glb) | 3.80 MiB and 3,149 triangles. `Object_7` supplies the screen outline and click target. `Object_9` supplies the transparent glass. |
 | [Concrete012 1K pack](www/assets/Concrete012_1K-PNG/) | The floor uses the `_Color.png` and `_NormalGL.png` maps with a matte material. Together these two maps add about 7.3 MiB. |
 
-The GLBs include their textures and load with GLTFLoader alone. Preserve the credits shown in the demo.
+The GLBs include their textures and load with GLTFLoader alone.
 
-- Server by MRowa. Credit the artist and distribute adaptations under the same license. [Model](https://sketchfab.com/3d-models/server-0516ceb2490949428011679fb8bacb0d) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
-- Retro Crt Tv by meipal. Credit the artist and indicate asset changes. [Model](https://sketchfab.com/3d-models/retro-crt-tv-d3025abdf2b64882bf60f207b2042a5c) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- [Three.js MIT license](www/intro/vendor/LICENSE.txt)
+- Server by MRowa. The scene animates its original emissive mask. [Model](https://sketchfab.com/3d-models/server-0516ceb2490949428011679fb8bacb0d) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Retro Crt Tv by meipal. The scene replaces the screen artwork with the live Webserv site. [Model](https://sketchfab.com/3d-models/retro-crt-tv-d3025abdf2b64882bf60f207b2042a5c) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Monitor by portgl16. The scene recolors the casing and displays the live site on the screen. [Model](https://sketchfab.com/3d-models/monitor-9f6f9018f14a4dbea1ad1aea0ce89e7c) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Office Table by Konstantin Koretskyi. The scene uses opaque table surfaces and cutouts for the bolt decals. [Model](https://sketchfab.com/3d-models/office-table-2e298de5176540f8bdf5633842604806) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Three.js r170 MIT license](../www/Our_Site/intro/vendor/LICENSE.txt)
 
 ## Verification and open performance check
 

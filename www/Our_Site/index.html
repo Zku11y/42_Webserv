@@ -15,29 +15,32 @@
   <noscript><meta http-equiv="refresh" content="0; url=/console.html"></noscript>
 </head>
 <body>
-  <main id="experience" class="experience" data-state="loading" data-screen="monitor" aria-label="Webserv server room">
+  <main id="experience" class="experience" data-state="loading" data-screen="project" aria-label="Webserv server room">
     <canvas id="room" class="room" aria-hidden="true"></canvas>
-    <button id="enter" class="screen-trigger" type="button" hidden>Zoom in on the monitor</button>
+    <button id="enter" class="screen-trigger" type="button" hidden>Zoom in on the Project monitor</button>
+    <button id="enter-session" class="screen-trigger" type="button" hidden>Zoom in on the Sessions monitor</button>
 
     <div id="screen" class="screen" hidden inert>
       <div id="display" class="display">
-        <iframe id="tester" title="Webserv site" src="/console.html#project"></iframe>
+        <iframe id="tester" title="Webserv site" src="/console.html"></iframe>
       </div>
     </div>
 
-    <button id="back" class="back" type="button" aria-keyshortcuts="Escape" hidden>Back to room</button>
-    <footer id="credits" class="credits" hidden>
-      <details>
-        <summary>Model credits</summary>
-        <div class="credits-content">
-          <p><a href="https://sketchfab.com/3d-models/server-0516ceb2490949428011679fb8bacb0d">Server by MRowa</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The scene animates its original emissive mask.</p>
-          <p><a href="https://sketchfab.com/3d-models/retro-crt-tv-d3025abdf2b64882bf60f207b2042a5c">Retro Crt Tv by meipal</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The scene replaces the screen artwork with the live Webserv site.</p>
-          <p><a href="https://sketchfab.com/3d-models/monitor-9f6f9018f14a4dbea1ad1aea0ce89e7c">Monitor by portgl16</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The scene recolors the casing and renders the live site on the screen.</p>
-          <p><a href="https://sketchfab.com/3d-models/office-table-2e298de5176540f8bdf5633842604806">Office Table by Konstantin Koretskyi</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-          <p><a href="/intro/vendor/LICENSE.txt">Three.js r170 license</a></p>
-        </div>
-      </details>
-    </footer>
+    <div class="screen monitor-brand" data-monitor="project" aria-hidden="true" hidden>
+      <div class="monitor-brand-surface">
+        <div class="monitor-brand-art"><span>WEBSERV</span></div>
+      </div>
+    </div>
+    <div class="screen monitor-brand" data-monitor="session" aria-hidden="true" hidden>
+      <div class="monitor-brand-surface">
+        <div class="monitor-brand-art"><img src="/assets/1337.png" alt="" width="447" height="447"></div>
+      </div>
+    </div>
+    <div class="screen monitor-brand" data-monitor="crt" aria-hidden="true" hidden>
+      <div class="monitor-brand-surface">
+        <div class="monitor-brand-art"><img src="/assets/request-tester-logo.png" alt="" width="225" height="225"></div>
+      </div>
+    </div>
   </main>
 </body>
 </html>

@@ -1,12 +1,18 @@
 const experience = document.getElementById("experience");
 const canvas = document.getElementById("room");
 const enter = document.getElementById("enter");
-const back = document.getElementById("back");
+const enterSession = document.getElementById("enter-session");
 const screen = document.getElementById("screen");
 const display = document.getElementById("display");
 const tester = document.getElementById("tester");
-const credits = document.getElementById("credits");
+const brandScreens = document.querySelectorAll(".monitor-brand");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const SCREEN_TABS = { project: "#project", session: "#session", crt: "#requests" };
+const MONITOR_SLIDE_MS = 650;
+const CRT_TRAVEL_MS = 1200;
+const ZOOM_MS = 550;
+
+experience.style.setProperty("--monitor-fade-duration", `${Math.min(MONITOR_SLIDE_MS / 2, 500)}ms`);
 
 let state = "loading";
 let room;
@@ -14,8 +20,9 @@ let resizeObserver;
 let frame = 0;
 let bootStartedAt;
 let motion;
-let view = { screen: "monitor", wide: true };
+let view = { screen: "project", wide: true };
 let projectionDirty = true;
+let brandOpacity = { desk: 1, crt: 0 };
 
 function changeState(next) {
   state = next;
@@ -38,19 +45,45 @@ function boot(now) {
 
   if (rack === 1) {
     performance.measure("webserv:console-ready", "webserv:intro-start");
-    enter.hidden = false;
-    changeState("ready");
+    showWide();
   }
 }
 
-function positionDisplay() {
-  const projection = room.getDisplayProjection(experience.dataset.screen);
-  screen.hidden = !projection;
+function showWide() {
+  changeState("ready");
+  const atCrt = view.screen === "crt";
+  enter.textContent = atCrt ? "Zoom in on the CRT" : "Zoom in on the Project monitor";
+  enter.hidden = false;
+  enterSession.hidden = atCrt;
+}
+
+function positionSurface(wrapper, surface, projection) {
+  wrapper.hidden = !projection;
   if (!projection) return;
-  display.style.width = `${projection.width}px`;
-  display.style.height = `${projection.height}px`;
-  display.style.transform = projection.transform;
-  screen.style.clipPath = projection.clipPath;
+  surface.style.width = `${projection.width}px`;
+  surface.style.height = `${projection.height}px`;
+  surface.style.transform = projection.transform;
+  wrapper.style.clipPath = projection.clipPath;
+}
+
+function positionDisplays() {
+  const active = experience.dataset.screen;
+  const projection = room.getDisplayProjection(active);
+  positionSurface(screen, display, projection);
+  for (const brand of brandScreens) {
+    const name = brand.dataset.monitor;
+    const isCrt = name === "crt";
+    const opacity = isCrt ? brandOpacity.crt : brandOpacity.desk;
+    if (opacity === 0) {
+      brand.hidden = true;
+      continue;
+    }
+    const isActive = name === active;
+    const surface = brand.firstElementChild;
+    surface.style.backgroundColor = !isActive && !isCrt ? "#fff" : "transparent";
+    surface.style.setProperty("--brand-opacity", opacity);
+    positionSurface(brand, surface, isActive ? projection : room.getDisplayProjection(name));
+  }
 }
 
 function setDisplayInteractive(interactive) {
@@ -71,9 +104,11 @@ function showTesterWhenLoaded() {
   if (embedded?.URL === "about:blank") return;
   if (embedded) {
     embedded.documentElement.classList.add("on-display");
+    embedded.addEventListener("webserv:tab-request", requestTabSwitch);
     embedded.addEventListener("webserv:tab-change", followTab);
     embedded.addEventListener("keydown", handleEscape);
     embedded.documentElement.classList.toggle("display-scroll", state === "console");
+    if (!tester.classList.contains("is-loaded")) selectDisplayTab(view.screen);
     if (state === "console" || state === "ready") {
       followTab({ detail: embedded.defaultView.location.hash });
     }
@@ -86,8 +121,6 @@ function showConsole() {
   setDisplayInteractive(true);
   showTesterWhenLoaded();
   if (state !== "console") return;
-  back.hidden = false;
-  credits.hidden = false;
   if (document.activeElement === document.body) {
     const activeTab = tester.contentDocument?.querySelector('[role="tab"][aria-selected="true"]');
     activeTab?.focus({ preventScroll: true });
@@ -105,9 +138,24 @@ function draw(now) {
     progress = motion.duration ? smoothStep(elapsed / motion.duration) : 1;
   }
 
-  room.draw(view, progress);
+  if (motion?.betweenMonitors && progress >= .5) {
+    motion.betweenMonitors = false;
+    experience.dataset.screen = view.screen;
+    selectDisplayTab(view.screen);
+    experience.classList.remove("is-switching-monitor");
+  }
+
+  const startOpacity = motion?.startBrandOpacity ?? brandOpacity;
+  const deskTarget = Number(view.wide && view.screen !== "crt");
+  const crtTarget = Number(view.wide && view.screen === "crt");
+  brandOpacity = {
+    desk: startOpacity.desk + (deskTarget - startOpacity.desk) * progress,
+    crt: startOpacity.crt + (crtTarget - startOpacity.crt) * progress
+  };
+
+  room.draw(view, progress, experience.dataset.screen, brandOpacity.desk > 0);
   if (projectionDirty || motion) {
-    positionDisplay();
+    positionDisplays();
     projectionDirty = false;
   }
   if (state === "booting" && bootStartedAt === undefined) bootStartedAt = performance.now();
@@ -117,57 +165,81 @@ function draw(now) {
       performance.measure("webserv:camera-move", "webserv:camera-start");
       showConsole();
     } else {
-      changeState("ready");
-      enter.textContent = view.screen === "crt" ? "Zoom in on the CRT" : "Zoom in on the monitor";
-      enter.hidden = false;
-      if (document.activeElement === document.body) enter.focus({ preventScroll: true });
+      showWide();
+      if (document.activeElement === document.body) {
+        const trigger = view.screen === "session" ? enterSession : enter;
+        trigger.focus({ preventScroll: true });
+      }
     }
   }
   if (motion || state === "booting") redraw();
 }
 
-function moveCamera(name, wide) {
-  const duration = view.screen === name ? 850 : 1200;
+function moveCamera(name, wide, betweenMonitors = false) {
+  const crossesRoom = (view.screen === "crt") !== (name === "crt");
+  let duration = ZOOM_MS;
+  if (crossesRoom) duration = CRT_TRAVEL_MS;
+  else if (betweenMonitors) duration = MONITOR_SLIDE_MS;
   view = { screen: name, wide };
-  experience.dataset.screen = name;
-  room.startMove(view);
+  experience.classList.toggle("is-switching-monitor", betweenMonitors);
+  if (!betweenMonitors) experience.dataset.screen = name;
+  room.startMove(view, betweenMonitors);
   motion = {
     startedAt: performance.now(),
-    duration: reducedMotion.matches ? 0 : duration
+    duration: reducedMotion.matches ? 0 : duration,
+    startBrandOpacity: brandOpacity,
+    betweenMonitors
   };
   redraw();
 }
 
-function enterConsole() {
-  if (state !== "ready") return;
-  openScreen(view.screen);
+function selectDisplayTab(name) {
+  tester.contentDocument?.dispatchEvent(new CustomEvent("webserv:select-tab", { detail: SCREEN_TABS[name] }));
 }
 
-function openScreen(name) {
+function canSwitchMonitor(name) {
+  return state === "console" && view.screen !== "crt" && name !== "crt" && name !== view.screen;
+}
+
+function enterConsole(name) {
+  const betweenMonitors = canSwitchMonitor(name);
+  if (state !== "ready" && !betweenMonitors) return;
+  openScreen(name, betweenMonitors);
+  if (!betweenMonitors) selectDisplayTab(name);
+}
+
+function openScreen(name, betweenMonitors = false) {
   performance.mark("webserv:camera-start");
   changeState("approaching");
   setDisplayInteractive(false);
   enter.hidden = true;
-  back.hidden = false;
-  canvas.classList.remove("is-targeting");
-  moveCamera(name, false);
+  enterSession.hidden = true;
+  experience.classList.remove("is-targeting");
+  moveCamera(name, false, betweenMonitors);
+}
+
+function screenForTab(hash) {
+  return Object.keys(SCREEN_TABS).find(screen => SCREEN_TABS[screen] === hash) || "project";
+}
+
+function requestTabSwitch(event) {
+  const name = screenForTab(event.detail);
+  if (!canSwitchMonitor(name)) return;
+  event.preventDefault();
+  enterConsole(name);
 }
 
 function followTab({ detail }) {
-  const name = detail === "#requests" ? "crt" : "monitor";
+  const name = screenForTab(detail);
   if (name !== view.screen && (state === "ready" || state === "console" || state === "approaching")) {
     openScreen(name);
   }
 }
 
 function leaveConsole() {
-  if (state !== "console" && state !== "approaching") return;
   changeState("returning");
   setDisplayInteractive(false);
-  back.hidden = true;
-  credits.hidden = true;
-  credits.querySelector("details").open = false;
-  moveCamera(view.screen, true);
+  moveCamera(experience.dataset.screen, true);
 }
 
 function handleEscape(event) {
@@ -182,20 +254,32 @@ function showFallback(error) {
   changeState("unavailable");
   if (resizeObserver) resizeObserver.disconnect();
   cancelAnimationFrame(frame);
-  location.replace(tester.src.split("#")[0]);
+  location.replace(tester.src);
 }
 
-enter.addEventListener("click", enterConsole);
-back.addEventListener("click", leaveConsole);
+function pickScreen(event) {
+  if (state === "ready") {
+    const available = view.screen === "crt" ? ["crt"] : ["project", "session"];
+    return room.pickDisplay(event, available);
+  }
+  if (state === "console" && view.screen !== "crt") {
+    const neighbor = view.screen === "project" ? "session" : "project";
+    return room.pickDisplay(event, [neighbor]);
+  }
+}
+
+enter.addEventListener("click", () => enterConsole(view.screen === "crt" ? "crt" : "project"));
+enterSession.addEventListener("click", () => enterConsole("session"));
 window.addEventListener("keydown", handleEscape);
 tester.addEventListener("load", showTesterWhenLoaded);
-canvas.addEventListener("click", event => {
-  if (state === "ready" && room.hitsDisplay(event, view.screen)) enterConsole();
+experience.addEventListener("click", event => {
+  const name = pickScreen(event);
+  if (name) enterConsole(name);
 });
-canvas.addEventListener("pointermove", event => {
-  canvas.classList.toggle("is-targeting", state === "ready" && room.hitsDisplay(event, view.screen));
+experience.addEventListener("pointermove", event => {
+  experience.classList.toggle("is-targeting", Boolean(pickScreen(event)));
 });
-canvas.addEventListener("pointerleave", () => canvas.classList.remove("is-targeting"));
+experience.addEventListener("pointerleave", () => experience.classList.remove("is-targeting"));
 canvas.addEventListener("webglcontextlost", event => showFallback(event.type));
 
 async function start() {

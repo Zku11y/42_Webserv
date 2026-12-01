@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#051230">
+  <meta name="theme-color" content="#141414">
   <link rel="icon" href="data:,">
   <title>Webserv</title>
   <style>
     @font-face {
-      font-family: "BBH Bartle";
-      src: url("assets/bbh-bartle.woff2") format("woff2");
+      font-family: "Share Tech Mono";
+      src: url("assets/share-tech-mono.woff2") format("woff2");
       font-display: swap;
     }
 
@@ -22,16 +22,16 @@
 
     :root {
       color-scheme: dark;
-      --background: #051230;
-      --surface: #0b1a39;
-      --field: #08152e;
-      --border: #293c60;
-      --text: #edf2fb;
-      --muted: #aab9d2;
-      --accent: #eb5324;
-      --accent-light: #ff8966;
-      --teal: #00978d;
-      --blue: #819bd6;
+      --background: #141414;
+      --border: #41423a;
+      --text: #f7f7f7;
+      --cream: #ece2d2;
+      --accent: #ed7d27;
+      --accent-dark: #d9641e;
+      --surface: color-mix(in srgb, var(--border) 34%, var(--background));
+      --field: color-mix(in srgb, var(--border) 13%, var(--background));
+      --muted: color-mix(in srgb, var(--cream) 78%, var(--border));
+      --control-border: color-mix(in srgb, var(--border) 70%, var(--cream));
       --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
       --gutter: clamp(1rem, 4vw, 3rem);
       font: 100%/1.55 var(--mono);
@@ -57,7 +57,7 @@
     body { display: flex; min-height: 100vh; flex-direction: column; margin: 0; }
     a { color: inherit; text-underline-offset: .22em; }
     button, input, select, textarea { font: inherit; }
-    :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
     .shell {
       width: min(100%, 73rem);
@@ -120,21 +120,22 @@
     .project-hero {
       container-type: inline-size;
       padding-block: clamp(1.5rem, 5vw, 4.5rem) clamp(2.5rem, 7vw, 6rem);
-      background: radial-gradient(ellipse at 50% 22%, #10244b, transparent 68%);
+      background: radial-gradient(ellipse at 50% 22%,
+        color-mix(in srgb, var(--accent-dark) 14%, transparent), transparent 68%);
       text-align: center;
     }
 
     .project-title {
-      font-family: "BBH Bartle", var(--mono);
-      font-size: min(9.6cqi, 7rem);
+      font-family: "Share Tech Mono", var(--mono);
+      font-size: min(17cqi, 10rem);
       font-weight: 400;
       line-height: 1;
-      letter-spacing: -.045em;
+      letter-spacing: .025em;
     }
 
     .owner-one { --owner: var(--accent); }
-    .owner-two { --owner: var(--teal); }
-    .owner-three { --owner: var(--blue); }
+    .owner-two { --owner: var(--cream); }
+    .owner-three { --owner: var(--control-border); }
 
     .team, .role-list, .workflow-key, .flow-lane { list-style: none; }
 
@@ -162,7 +163,8 @@
       aspect-ratio: 1;
       border: 1px solid var(--owner);
       border-radius: 50%;
-      background: repeating-linear-gradient(135deg, transparent 0 6px, #819bd621 6px 7px), var(--surface);
+      background: repeating-linear-gradient(135deg, transparent 0 6px,
+        color-mix(in srgb, var(--owner) 16%, transparent) 6px 7px), var(--surface);
     }
 
     .role-list {
@@ -224,7 +226,7 @@
     .flow-chart {
       --connector: clamp(1.15rem, 3.2vw, 2.15rem);
       --detail-size: clamp(3.5rem, 12vw, 5.4rem);
-      --wire: #51668e;
+      --wire: var(--control-border);
       width: min(100%, 60rem);
       margin-inline: auto;
     }
@@ -322,34 +324,46 @@
       border-top: 1px solid var(--border);
     }
 
+    main:has(> .request-page:not([hidden])) { padding-block: clamp(.85rem, 3vh, 2rem); }
+    .request-page { max-width: 54rem; margin-inline: auto; }
+    .request-page > h1 { text-align: center; }
+    .request-page > section { margin-top: clamp(.9rem, 2.5vh, 1.5rem); }
+    .request-page h2 {
+      margin-bottom: .6rem;
+      font-size: clamp(1.3rem, 3vw, 1.9rem);
+      line-height: 1.2;
+      letter-spacing: -.035em;
+    }
+
     .panel {
       min-width: 0;
-      padding: clamp(1rem, 2.65vw, 1.55rem);
+      padding: clamp(.75rem, 2vw, 1.05rem);
       border: 1px solid var(--border);
       border-radius: .55rem;
       background: var(--surface);
     }
 
-    .panel h2 { font-size: 1.13rem; line-height: 1.3; }
     code, pre { font: .875rem/1.5 var(--mono); }
 
-    .request-grid {
+    .request-grid, .response-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: start;
-      gap: .85rem;
-      margin-top: 1.25rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(.65rem, 2vw, 1rem);
     }
 
-    .request-form { display: grid; gap: .9rem; }
-    .method-path { display: grid; grid-template-columns: 5.3rem minmax(0, 1fr); gap: .6rem; }
+    .request-form, .request-fields { display: grid; gap: .65rem; }
+    .request-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+    .request-heading h2 { margin-bottom: 0; }
+    .request-heading button { margin-inline-start: auto; }
+    .request-fields { align-content: start; }
+
     label { display: block; margin-bottom: .28rem; font-size: .91rem; font-weight: 650; }
     input, select, textarea {
       display: block;
       width: 100%;
       min-width: 0;
       padding: .52rem .6rem;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: .3rem;
       background: var(--field);
       color: var(--text);
@@ -360,13 +374,14 @@
     input[type="file"] { white-space: normal; }
     #method, #path, textarea { font: .91rem/1.5 var(--mono); }
     textarea { resize: vertical; }
+    textarea:disabled { resize: none; }
+    select:disabled, textarea:disabled { opacity: .65; }
     .hint { display: block; margin-top: .3rem; color: var(--muted); font-size: .84rem; }
-    .controls { display: flex; flex-wrap: wrap; gap: .55rem; }
 
     button {
       min-height: 2.65rem;
       padding: .5rem .9rem;
-      border: 1px solid var(--border);
+      border: 1px solid var(--control-border);
       border-radius: .32rem;
       background: var(--surface);
       color: var(--text);
@@ -375,30 +390,39 @@
       cursor: pointer;
     }
 
-    button:hover { background: #152a50; }
+    button:hover { background: var(--border); }
     button:disabled { cursor: wait; opacity: .65; }
     .primary { border-color: var(--accent); background: var(--accent); color: var(--background); }
-    .primary:hover { border-color: var(--accent-light); background: var(--accent-light); }
+    .primary:hover { border-color: var(--accent-dark); background: var(--accent-dark); }
     .status { margin-top: .55rem; color: var(--muted); overflow-wrap: anywhere; }
-    .status[data-tone="ok"] { color: #a9e4ac; }
-    .status[data-tone="error"] { color: #ff9c8b; }
+    .status[data-tone="ok"] { color: var(--cream); }
+    .status[data-tone="error"] { color: var(--accent); }
     .status:empty { display: none; }
 
-    .result-details { margin-top: .9rem; }
-    .result-details details { border-top: 1px solid var(--border); padding-block: .55rem; }
-    summary { cursor: pointer; font-size: .91rem; font-weight: 650; }
-    pre {
-      max-height: 23rem;
-      margin: .55rem 0 0;
+    .response-status {
+      margin: 0 0 .65rem;
+      padding: .55rem .85rem;
+      border: 1px solid var(--border);
+      border-radius: .32rem;
+      background: var(--surface);
+    }
+
+    .response-pane h3 { margin: 0 0 .45rem; font-size: .95rem; font-weight: 650; }
+    .response-pane pre {
+      height: clamp(7rem, 23vh, 12rem);
+      margin: 0;
       padding: .7rem;
       overflow: auto;
+      border: 1px solid var(--control-border);
       border-radius: .3rem;
       background: var(--field);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
 
-    .result-details iframe {
+    .error-preview { margin-top: .85rem; }
+    .error-preview summary { cursor: pointer; font-size: .91rem; font-weight: 650; }
+    .error-preview iframe {
       display: block;
       width: 100%;
       height: 20rem;
@@ -408,32 +432,50 @@
       background: var(--field);
     }
 
-    .download { display: inline-block; margin-top: .65rem; color: var(--accent-light); font-size: .9rem; }
+    .download { display: inline-block; margin-top: .65rem; color: var(--accent); font-size: .9rem; }
 
-    .session-card { max-width: 45rem; margin-top: 1.25rem; }
-    .session-metrics {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: .9rem 1.6rem;
-      margin: 0 0 1.2rem;
-      padding-bottom: 1.1rem;
-      border-bottom: 1px solid var(--border);
+    .session-view {
+      width: min(100%, 40rem);
+      margin-inline: auto;
+      padding-top: clamp(.4rem, 4vh, 2rem);
+      text-align: center;
     }
 
-    dt { color: var(--muted); font-size: .91rem; font-weight: 650; }
-    dd { margin: .35rem 0 0; }
-    #session-id { font: .94rem/1.5 var(--mono); overflow-wrap: anywhere; }
-    #visit-count { font: 700 2rem/1 var(--mono); letter-spacing: -.04em; }
+    .session-metrics {
+      display: grid;
+      gap: clamp(1.2rem, 7vh, 3.75rem);
+      margin: 0;
+    }
 
-    @media (max-width: 720px) {
-      .request-grid { grid-template-columns: 1fr; }
+    .session-metrics dt { color: var(--muted); font-size: .95rem; }
+    .session-metrics dd { margin: .65rem 0 0; }
+    #session-id { font-size: clamp(1rem, 3.5vw, 1.65rem); line-height: 1.25; overflow-wrap: anywhere; }
+    #visit-count { font-size: clamp(2.8rem, 10vw, 5rem); line-height: 1; letter-spacing: -.04em; }
+
+    .session-controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(.8rem, 8vw, 4.5rem);
+      margin-top: clamp(1.5rem, 12vh, 5.5rem);
+    }
+
+    .session-controls button {
+      border-color: var(--text);
+      background: var(--background);
+      font-weight: 500;
+    }
+
+    #refresh-session { border-color: var(--accent); }
+    .session-controls button:hover { background: var(--surface); }
+
+    @media (max-width: 35rem) {
+      .request-grid, .response-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 530px) {
       .masthead .shell { flex-wrap: wrap; min-height: auto; gap: .28rem; padding-top: .85rem; }
       .tabs { width: 100%; justify-content: space-between; }
       .tab { min-height: 2.5rem; font-size: .84rem; }
-      .session-metrics { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 530px) and (max-height: 400px) {
@@ -443,15 +485,6 @@
       .tab { font-size: clamp(.65rem, 2.6vw, .84rem); }
       main { padding-block: .75rem; }
       h1 { font-size: clamp(1.5rem, 6.4vw, 2rem); }
-      .request-grid, .session-card { margin-top: .65rem; }
-      .session-card { padding: .75rem; }
-      .session-metrics {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: .55rem;
-        margin-bottom: .7rem;
-        padding-bottom: .65rem;
-      }
-      #session-id { font-size: .85rem; }
     }
   </style>
 </head>
@@ -524,94 +557,99 @@
       </section>
     </section>
 
-    <section id="requests" role="tabpanel" aria-labelledby="requests-tab" tabindex="0" hidden>
+    <section id="requests" class="request-page" role="tabpanel" aria-labelledby="requests-tab" tabindex="0" hidden>
       <h1>Request tester</h1>
-      <div class="request-grid">
-        <form id="request-form" class="request-form panel" aria-label="Custom request">
-          <div class="method-path">
-            <div>
-              <label for="method">Method</label>
-              <input id="method" list="methods" value="GET" autocomplete="off" spellcheck="false" required>
-              <datalist id="methods">
-                <option value="GET"></option>
-                <option value="POST"></option>
-                <option value="DELETE"></option>
-                <option value="HEAD"></option>
-              </datalist>
+      <section>
+        <form id="request-form" class="request-form" aria-labelledby="request-heading">
+          <div class="request-heading">
+            <h2 id="request-heading">Request</h2>
+            <button id="send" class="primary" type="submit">Send request</button>
+          </div>
+          <div class="request-grid">
+            <div class="panel request-fields">
+              <div>
+                <label for="method">Method</label>
+                <input id="method" list="methods" value="GET" autocomplete="off" spellcheck="false" required>
+                <datalist id="methods">
+                  <option value="GET"></option>
+                  <option value="POST"></option>
+                  <option value="DELETE"></option>
+                  <option value="HEAD"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="path">Path and query</label>
+                <input id="path" list="paths" value="/uploads/hello.txt" autocomplete="off" spellcheck="false" required>
+                <datalist id="paths">
+                  <option value="/"></option>
+                  <option value="/uploads/"></option>
+                  <option value="/uploads/hello.txt"></option>
+                  <option value="/cgi-bin/list.sh"></option>
+                  <option value="/session"></option>
+                  <option value="/missing-page"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="headers">Headers</label>
+                <textarea id="headers" rows="3" placeholder="Content-Type: text/plain" spellcheck="false" aria-describedby="headers-hint"></textarea>
+                <small id="headers-hint" class="hint">One header per line. The browser sets Host, Cookie, and Content-Length.</small>
+              </div>
             </div>
-            <div>
-              <label for="path">Path and query</label>
-              <input id="path" list="paths" value="/uploads/hello.txt" autocomplete="off" spellcheck="false" required>
-              <datalist id="paths">
-                <option value="/"></option>
-                <option value="/uploads/"></option>
-                <option value="/uploads/hello.txt"></option>
-                <option value="/cgi-bin/list.sh"></option>
-                <option value="/session"></option>
-                <option value="/missing-page"></option>
-              </datalist>
+            <div class="panel request-fields">
+              <div>
+                <label for="body-kind">Body type</label>
+                <select id="body-kind">
+                  <option value="none">None</option>
+                  <option value="text">Text</option>
+                  <option value="file">File</option>
+                </select>
+                <p id="body-hint" class="hint">GET and HEAD send no request body.</p>
+              </div>
+              <div id="text-options">
+                <label for="body-text">Body text</label>
+                <textarea id="body-text" rows="4" spellcheck="false"></textarea>
+              </div>
+              <div id="file-options" hidden>
+                <label for="body-file">Body file</label>
+                <input id="body-file" type="file" aria-describedby="file-hint">
+                <small id="file-hint" class="hint">To upload, use POST with a file path such as <code>/uploads/example.txt</code>.</small>
+              </div>
             </div>
           </div>
-          <div>
-            <label for="headers">Request headers</label>
-            <textarea id="headers" rows="3" placeholder="Content-Type: text/plain" spellcheck="false" aria-describedby="headers-hint"></textarea>
-            <small id="headers-hint" class="hint">One header per line. The browser sets Host, Cookie, and Content-Length.</small>
-          </div>
-          <div id="body-options" hidden>
-            <label for="body-kind">Request body</label>
-            <select id="body-kind">
-              <option value="none">None</option>
-              <option value="text">Text</option>
-              <option value="file">File</option>
-            </select>
-          </div>
-          <div id="text-options" hidden>
-            <label for="body-text">Body text</label>
-            <textarea id="body-text" rows="4" spellcheck="false"></textarea>
-          </div>
-          <div id="file-options" hidden>
-            <label for="body-file">Body file</label>
-            <input id="body-file" type="file" aria-describedby="file-hint">
-            <small id="file-hint" class="hint">To upload, use POST with a file path such as <code>/uploads/example.txt</code>.</small>
-          </div>
-          <div class="controls"><button id="send" class="primary" type="submit">Send request</button></div>
         </form>
+      </section>
 
-        <section class="panel" aria-labelledby="response-heading">
-          <h2 id="response-heading">Response</h2>
-          <p id="request-status" class="status" role="status">Send a request to inspect the response.</p>
-          <div id="response-details" class="result-details" hidden>
-            <details>
-              <summary>Response headers</summary>
-              <pre id="response-headers"></pre>
-            </details>
-            <details id="preview-details" hidden>
-              <summary>Error page preview</summary>
-              <iframe id="error-preview" title="Webserv error page" sandbox referrerpolicy="no-referrer"></iframe>
-            </details>
-            <details id="body-details" open>
-              <summary>Response body</summary>
-              <pre id="response-body"></pre>
-            </details>
-            <a id="download" class="download" href="#" download hidden>Download body</a>
+      <section aria-labelledby="response-heading">
+        <h2 id="response-heading">Response</h2>
+        <p id="request-status" class="status response-status" role="status">Send a request to inspect the response.</p>
+        <div class="response-grid">
+          <div class="panel response-pane">
+            <h3 id="response-headers-label">Headers</h3>
+            <pre id="response-headers" role="region" aria-labelledby="response-headers-label" tabindex="0"></pre>
           </div>
-        </section>
-      </div>
+          <div class="panel response-pane">
+            <h3 id="response-body-label">Body</h3>
+            <pre id="response-body" role="region" aria-labelledby="response-body-label" tabindex="0"></pre>
+          </div>
+        </div>
+        <details id="preview-details" class="error-preview" hidden>
+          <summary>Error page preview</summary>
+          <iframe id="error-preview" title="Webserv error page" sandbox referrerpolicy="no-referrer"></iframe>
+        </details>
+        <a id="download" class="download" href="#" download hidden>Download body</a>
+      </section>
     </section>
 
-    <section id="session" role="tabpanel" aria-labelledby="session-tab" tabindex="0" hidden>
-      <h1>Session management</h1>
-      <div class="session-card panel">
-        <dl class="session-metrics" aria-live="polite" aria-atomic="true">
-          <div><dt>Session ID</dt><dd id="session-id">—</dd></div>
-          <div><dt>Visit count</dt><dd id="visit-count">—</dd></div>
-        </dl>
-        <div class="controls">
-          <button id="refresh-session" class="primary" type="button">Refresh</button>
-          <button id="reset-session" type="button">Reset</button>
-        </div>
-        <p id="session-status" class="status" role="status"></p>
+    <section id="session" class="session-view" role="tabpanel" aria-labelledby="session-tab" tabindex="0" hidden>
+      <dl class="session-metrics" aria-live="polite" aria-atomic="true">
+        <div><dt>Session ID</dt><dd id="session-id">—</dd></div>
+        <div><dt>Visits</dt><dd id="visit-count">—</dd></div>
+      </dl>
+      <div class="session-controls">
+        <button id="refresh-session" type="button">Refresh</button>
+        <button id="reset-session" type="button">Reset</button>
       </div>
+      <p id="session-status" class="status" role="status"></p>
     </section>
   </main>
 
@@ -647,6 +685,11 @@
       showTab(tab);
     }
 
+    function requestTab(tab) {
+      const selection = new CustomEvent("webserv:tab-request", { detail: tab.hash, cancelable: true });
+      if (document.dispatchEvent(selection)) goToTab(tab);
+    }
+
     function restoreTab() {
       showTab(tabs.find(tab => tab.hash === location.hash) || tabs[0]);
     }
@@ -655,7 +698,7 @@
       tab.addEventListener("click", event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        goToTab(tab);
+        requestTab(tab);
       });
       tab.addEventListener("keydown", event => {
         let next;
@@ -667,12 +710,16 @@
           default: return;
         }
         event.preventDefault();
-        goToTab(tabs[next]);
+        requestTab(tabs[next]);
         tabs[next].focus();
       });
     }
     window.addEventListener("popstate", restoreTab);
     window.addEventListener("hashchange", restoreTab);
+    document.addEventListener("webserv:select-tab", event => {
+      const tab = tabs.find(item => item.hash === event.detail);
+      if (tab && tab !== activeTab) goToTab(tab);
+    });
 
     const refresh = byId("refresh-session");
     const reset = byId("reset-session");
@@ -713,8 +760,10 @@
 
     const method = byId("method");
     const bodyKind = byId("body-kind");
+    const bodyText = byId("body-text");
     const requestStatus = byId("request-status");
-    const responseDetails = byId("response-details");
+    const responseHeaders = byId("response-headers");
+    const responseBody = byId("response-body");
     const previewDetails = byId("preview-details");
     const download = byId("download");
     const send = byId("send");
@@ -726,9 +775,12 @@
 
     function syncBodyFields() {
       const allowed = bodyAllowed();
-      byId("body-options").hidden = !allowed;
-      byId("text-options").hidden = !allowed || bodyKind.value !== "text";
-      byId("file-options").hidden = !allowed || bodyKind.value !== "file";
+      const fileSelected = allowed && bodyKind.value === "file";
+      bodyKind.disabled = !allowed;
+      byId("body-hint").hidden = allowed;
+      byId("text-options").hidden = fileSelected;
+      bodyText.disabled = !allowed || bodyKind.value !== "text";
+      byId("file-options").hidden = !fileSelected;
     }
 
     method.addEventListener("input", syncBodyFields);
@@ -750,7 +802,7 @@
       }
 
       let body;
-      if (bodyAllowed() && bodyKind.value === "text") body = byId("body-text").value;
+      if (bodyAllowed() && bodyKind.value === "text") body = bodyText.value;
       if (bodyAllowed() && bodyKind.value === "file") {
         body = byId("body-file").files[0];
         if (!body) throw new Error("Choose the file to send.");
@@ -778,14 +830,13 @@
       const text = type.startsWith("text/") || /(?:^application\/(?:json|javascript|xml)$|\+(?:json|xml)$)/.test(type);
       const body = text ? await sample.text() : Array.from(new Uint8Array(await sample.arrayBuffer()),
         byte => byte.toString(16).padStart(2, "0")).join(" ");
-      byId("response-headers").textContent = Array.from(response.headers, ([name, value]) => name + ": " + value).join("\n") || "No response headers.";
-      byId("response-body").textContent = (body || (blob.size ? "" : "Empty body")) +
+      responseHeaders.textContent = Array.from(response.headers, ([name, value]) => name + ": " + value).join("\n") || "No response headers.";
+      responseBody.textContent = (body || (blob.size ? "" : "Empty body")) +
         (sample.size < blob.size ? "\n\nPreview limited to the first " + sample.size.toLocaleString() + " bytes." : "");
 
       const showErrorPage = response.status >= 400 && type === "text/html" && sample.size === blob.size;
       previewDetails.hidden = !showErrorPage;
       previewDetails.open = showErrorPage;
-      byId("body-details").open = !showErrorPage;
       if (showErrorPage) {
         const policy = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'\">";
         byId("error-preview").srcdoc = "<!doctype html>" + policy + body;
@@ -803,14 +854,16 @@
       if (response.redirected) summary.push("Redirected to " + new URL(response.url).pathname);
       requestStatus.dataset.tone = response.ok ? "ok" : "error";
       requestStatus.textContent = summary.join(" · ");
-      responseDetails.hidden = false;
     }
 
     byId("request-form").addEventListener("submit", async event => {
       event.preventDefault();
       if (send.disabled) return;
       send.disabled = true;
-      responseDetails.hidden = true;
+      responseHeaders.textContent = "";
+      responseBody.textContent = "";
+      previewDetails.hidden = true;
+      download.hidden = true;
       requestStatus.dataset.tone = "";
       requestStatus.textContent = "Sending request…";
       if (downloadUrl) URL.revokeObjectURL(downloadUrl);

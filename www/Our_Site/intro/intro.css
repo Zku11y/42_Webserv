@@ -91,21 +91,28 @@ body { margin: 0; }
   opacity: var(--brand-opacity, 1);
 }
 
-.monitor-brand-art span {
-  font: 400 16cqi/1 "Share Tech Mono", monospace;
+.monitor-wordmark {
+  display: grid;
+  justify-items: center;
+  gap: .5cqi;
+}
+
+.monitor-wordmark span {
+  font: 400 17cqi/1 "Share Tech Mono", monospace;
   letter-spacing: .025em;
 }
 
-.monitor-brand-art img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 94%;
-  height: 60%;
+.monitor-wordmark img {
+  display: block;
+  width: 20cqi;
+  height: 5.5cqi;
   object-fit: cover;
 }
 
 .monitor-brand[data-monitor="crt"] img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 60%;
   height: 68%;
   object-fit: contain;
@@ -137,14 +144,4 @@ body { margin: 0; }
 .experience:not([data-screen="crt"]) .display::after {
   background: linear-gradient(135deg, #ece2d214, transparent 52%);
   box-shadow: inset 0 0 .45rem #0007;
-}
-
-.experience.is-switching-monitor .display::after {
-  background-color: #fff;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .experience:not([data-screen="crt"]) .display::after {
-    transition: background-color var(--monitor-fade-duration) ease;
-  }
 }

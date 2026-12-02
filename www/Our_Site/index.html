@@ -15,10 +15,9 @@
   <noscript><meta http-equiv="refresh" content="0; url=/console.html"></noscript>
 </head>
 <body>
-  <main id="experience" class="experience" data-state="loading" data-screen="project" aria-label="Webserv server room">
+  <main id="experience" class="experience" data-state="loading" data-screen="monitor" aria-label="Webserv server room">
     <canvas id="room" class="room" aria-hidden="true"></canvas>
     <button id="enter" class="screen-trigger" type="button" hidden>Zoom in on the Project monitor</button>
-    <button id="enter-session" class="screen-trigger" type="button" hidden>Zoom in on the Sessions monitor</button>
 
     <div id="screen" class="screen" hidden inert>
       <div id="display" class="display">
@@ -26,14 +25,14 @@
       </div>
     </div>
 
-    <div class="screen monitor-brand" data-monitor="project" aria-hidden="true" hidden>
+    <div class="screen monitor-brand" data-monitor="monitor" aria-hidden="true" hidden>
       <div class="monitor-brand-surface">
-        <div class="monitor-brand-art"><span>WEBSERV</span></div>
-      </div>
-    </div>
-    <div class="screen monitor-brand" data-monitor="session" aria-hidden="true" hidden>
-      <div class="monitor-brand-surface">
-        <div class="monitor-brand-art"><img src="/assets/1337.png" alt="" width="447" height="447"></div>
+        <div class="monitor-brand-art">
+          <div class="monitor-wordmark">
+            <span>WEBSERV</span>
+            <img src="/assets/1337.png" alt="" width="447" height="447">
+          </div>
+        </div>
       </div>
     </div>
     <div class="screen monitor-brand" data-monitor="crt" aria-hidden="true" hidden>

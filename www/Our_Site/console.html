@@ -660,9 +660,8 @@
   <script>
     const byId = id => document.getElementById(id);
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const onRoomDisplay = window.frameElement?.id === "tester";
     let activeTab;
-    let sessionReady = false;
-    let sessionPending = false;
 
     function showTab(tab) {
       if (activeTab === tab) return;
@@ -676,18 +675,13 @@
       const scrollContainer = document.documentElement.classList.contains("display-scroll")
         ? document.body : document.scrollingElement;
       scrollContainer.scrollTop = 0;
-      if (tab.id === "session-tab" && !sessionReady) loadSession();
       document.dispatchEvent(new CustomEvent("webserv:tab-change", { detail: tab.hash }));
+      visitSession();
     }
 
     function goToTab(tab) {
       if (location.hash !== tab.hash) history.pushState(null, "", tab.hash);
       showTab(tab);
-    }
-
-    function requestTab(tab) {
-      const selection = new CustomEvent("webserv:tab-request", { detail: tab.hash, cancelable: true });
-      if (document.dispatchEvent(selection)) goToTab(tab);
     }
 
     function restoreTab() {
@@ -698,7 +692,7 @@
       tab.addEventListener("click", event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        requestTab(tab);
+        goToTab(tab);
       });
       tab.addEventListener("keydown", event => {
         let next;
@@ -710,24 +704,30 @@
           default: return;
         }
         event.preventDefault();
-        requestTab(tabs[next]);
+        goToTab(tabs[next]);
         tabs[next].focus();
       });
     }
     window.addEventListener("popstate", restoreTab);
     window.addEventListener("hashchange", restoreTab);
-    document.addEventListener("webserv:select-tab", event => {
-      const tab = tabs.find(item => item.hash === event.detail);
-      if (tab && tab !== activeTab) goToTab(tab);
-    });
-
     const refresh = byId("refresh-session");
     const reset = byId("reset-session");
     const sessionStatus = byId("session-status");
+    let sessionQueue = Promise.resolve();
+
+    function visitSession() {
+      if (activeTab?.id === "session-tab" &&
+          (!onRoomDisplay || document.documentElement.classList.contains("display-scroll"))) {
+        queueSession();
+      }
+    }
+
+    function queueSession(shouldReset = false) {
+      sessionQueue = sessionQueue.then(() => loadSession(shouldReset));
+    }
 
     async function loadSession(shouldReset = false) {
-      if (sessionPending) return;
-      sessionPending = refresh.disabled = reset.disabled = true;
+      refresh.disabled = reset.disabled = true;
       sessionStatus.dataset.tone = "";
       sessionStatus.textContent = shouldReset ? "Resetting session…" : "Loading session…";
       try {
@@ -745,18 +745,18 @@
         }
         byId("session-id").textContent = data.session_id;
         byId("visit-count").textContent = String(data.visits);
-        sessionReady = true;
         sessionStatus.textContent = "";
       } catch (error) {
         sessionStatus.dataset.tone = "error";
         sessionStatus.textContent = error.name === "TimeoutError" ? "Webserv did not respond in time." : error.message;
       } finally {
-        sessionPending = refresh.disabled = reset.disabled = false;
+        refresh.disabled = reset.disabled = false;
       }
     }
 
-    refresh.addEventListener("click", () => loadSession());
-    reset.addEventListener("click", () => loadSession(true));
+    document.addEventListener("webserv:display-open", visitSession);
+    refresh.addEventListener("click", () => queueSession());
+    reset.addEventListener("click", () => queueSession(true));
 
     const method = byId("method");
     const bodyKind = byId("body-kind");

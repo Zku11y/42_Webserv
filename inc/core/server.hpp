@@ -81,9 +81,8 @@ typedef struct client_info{
   int fd;
 
   int localPort;
-  std::string localHost; // REVIEW: server socket could error, causing segfault
+  std::string localHost;
 
-  
   size_t tw_bytes;
   size_t tr_bytes; // REVIEW: parsed or already read bytes, so that the parser
   size_t w_bytes;   //         doesn't have to re-parse everything everytime

@@ -1,104 +1,195 @@
-*This project has been created as part of the 42 curriculum by \_\_\_\_\_\_\_\_, \_\_\_\_\_\_\_\_, \_\_\_\_\_\_\_\_.*
+*This project has been created as part of the 42 curriculum by aakritah, mdakni, anktiri.*
 
 # Webserv
 
 ## Description
 
-Webserv is a custom HTTP server written in C++98 as part of the 42 curriculum. The goal is to understand how a web server communicates with clients, manages concurrent connections, interprets HTTP requests and delivers static or dynamically generated resources, without relying on an existing web server or external libraries.
+Webserv is a custom HTTP/1.1 server built from scratch in C++98 as part of the 42 curriculum. The project explores the fundamental mechanisms behind web servers, including network communication, I/O multiplexing, HTTP parsing, resource handling, and process management.
 
-Our implementation uses a single `poll()` event loop to manage listening sockets, client connections and CGI pipes. It supports HTTP/1.1, configurable websites, file uploads and deletion, directory listings, redirects, custom error pages and CGI execution. Cookies and session management extend the server with a simple demonstration of state across HTTP requests.
+Our implementation relies on a single `poll()` event loop to manage multiple client connections concurrently. Its configuration system allows the server to host different websites, define routing rules, control resource access, and customize request handling.
+
+The project also includes an interactive website served by Webserv itself, providing a visual overview of the server's architecture, an HTTP request tester, an uploaded files explorer, and a session demonstration.
 
 ### Features
 
 | Area | Implementation |
 | --- | --- |
-| Networking | TCP sockets, non-blocking socket and CGI pipe I/O, a single `poll()` loop, multiple listening ports, partial reads and writes |
-| HTTP | Request-line and header parsing, GET, POST, DELETE, Content-Length and chunked request bodies, HTTP response serialization |
-| Configuration | NGINX-inspired server and location blocks, body-size limits, allowed methods, roots, indexes, redirects, custom error pages |
-| Resources | Static files, binary uploads, separate upload storage, file deletion, automatic directory listings |
-| CGI | Extension-based interpreter selection, environment variables, request body through stdin, output through stdout, execution timeout and output limit |
-| Sessions (bonus) | Session cookies, in-memory session storage, visit counter, reset and automatic expiration |
-| Multiple CGI types (bonus) | Python and Bash, with a configurable interpreter for other extensions |
+| Networking | TCP sockets, non-blocking I/O, single `poll()` event loop, multiple listening ports, partial reads and writes, connection timeouts |
+| HTTP | HTTP/1.1, request-line and header parsing, GET, POST and DELETE methods, Content-Length and chunked request bodies, response generation |
+| Configuration | NGINX-inspired configuration, server and location blocks, body-size limits, allowed methods, custom roots, index files, redirects and error pages |
+| Resource handling | Static file serving, binary uploads, configurable upload storage, file deletion, automatic directory listings and MIME types |
+| CGI | Extension-based interpreter selection, environment variables, bidirectional pipes, process management, execution timeouts and output limits |
+| Error handling | HTTP status codes, configurable error pages, malformed request handling and resource cleanup |
+| Sessions (bonus) | Cookie-based identification, in-memory session storage, visit tracking, session reset and automatic expiration |
+| Multiple CGI types (bonus) | Python and Bash execution, with configurable interpreters for additional extensions |
+| Interactive website | Project overview, interactive execution flowchart, HTTP request tester, file gallery and session demonstration |
+
 
 ## Instructions
 
 ### Requirements
 
-- Linux (the development and testing environment used for this implementation).
-- A C++ compiler supporting C++98, and GNU Make.
-- Python 3 and Bash for the corresponding CGI configurations.
-- A browser or `curl` for HTTP testing.
-- Optional testing tools: Siege, Valgrind and the supplied 42 tester binaries.
-
-The server does not require external C++ libraries. CGI interpreters and testing tools are separate programs.
+- Linux or a compatible Unix environment
+- A C++ compiler supporting C++98
+- GNU Make
+- Python 3 and Bash for CGI execution
+- A web browser
+- curl for HTTP request testing
 
 ### Compilation
 
-From the root of the repository:
+Compile the project from the root of the repository:
 
 ```bash
 make
 ```
 
-The Makefile builds the `webserv` executable using `c++` and the flags `-Wall -Wextra -Werror -std=c++98`.
+The Makefile generates an executable named `webserv`, using the following compilation flags:
 
-```bash
-make clean     # Remove object files
-make fclean    # Remove object files and the executable
-make re        # Rebuild the project
+```text
+-Wall -Wextra -Werror -std=c++98
 ```
 
+Available Makefile rules:
+
+| Rule | Description |
+| --- | --- |
+| `make` | Compile the project |
+| `make clean` | Remove object files |
+| `make fclean` | Remove object files and the executable |
+| `make re` | Rebuild the entire project |
+
 ### Execution
+
+Start the server using the provided configuration file:
 
 ```bash
 ./webserv default.conf
 ```
 
-Run from the repository root so that the relative filesystem paths in the configuration resolve correctly. Stop the server with `Ctrl+C`.
+A custom configuration file can also be provided:
 
-The configuration used for development defines two websites:
+```bash
+./webserv path/to/config.conf
+```
 
-| Address | Purpose | Root directory |
+Run the executable from the repository root, as the configuration uses relative filesystem paths.
+
+To stop the server, press `Ctrl+C`.
+
+### Default Configuration
+
+The provided `default.conf` defines two servers:
+
+| Server | Address | Root | Purpose |
+| --- | --- | --- | --- |
+| Main server | `127.0.0.1:8080` | `www/Our_Site` | Interactive website and HTTP functionality demonstration |
+| Testing server | `127.0.0.1:9090` | `www/YoupiBanane` | Compatibility testing with the provided tester |
+
+#### Main Server — Port 8080
+
+Open the following URL in a web browser:
+
+```text
+http://localhost:8080/
+```
+
+The website provides four interactive sections:
+
+- **Project:** Project introduction, team presentation and interactive execution flowchart.
+- **Request Tester:** Send GET, POST and DELETE requests, customize headers and bodies, inspect responses and copy equivalent curl commands.
+- **Files:** Browse uploaded files using the server's autoindex functionality, preview resources, download files and prepare deletion requests.
+- **Sessions:** Demonstrate cookie-based identification, visit counting and session reset.
+
+The main server provides the following routes:
+
+| Route | Methods | Description |
 | --- | --- | --- |
-| `http://127.0.0.1:8080/` | Main demonstration website | `www/Our_Site/` |
-| `http://127.0.0.1:8090/` | 42 tester website | `www/YoupiBanane/` |
+| `/` | GET | Main website and static resources |
+| `/uploads` | GET, POST, DELETE | File uploads, retrieval, deletion and directory listings |
+| `/old-page` | GET | Permanent redirect to `/` |
+| `/cgi-bin` | GET, POST | Python and Bash CGI execution |
+| `/session` | GET | Built-in session management endpoint |
 
-If using the tester configuration on another machine, update the absolute `cgi_tester` interpreter path to match the local repository. Verify that the configured CGI interpreters exist and are executable.
+The maximum request body size is configured to `10M`.
 
-### Configuration
+#### Testing Server — Port 9090
 
-A minimal example for the demonstration website:
+The second server uses the `YoupiBanane` directory and is configured for compatibility testing.
+
+| Route | Methods | Description |
+| --- | --- | --- |
+| `/` | GET | Static files with `index.html` as the default index |
+| `/directory` | GET, POST | Static resources and CGI execution for `.bla` files |
+| `/post_body` | POST | Request body handling with a 100-byte body limit |
+
+Before starting the server on another machine, update the absolute path to `cgi_tester` in `default.conf` to match the repository's location.
+
+Ensure that the tester binaries have execution permissions:
+
+```bash
+chmod +x www/tester www/cgi_tester
+```
+
+Run the tester against the second server:
+
+```bash
+./www/tester http://127.0.0.1:9090
+```
+
+### Configuration File
+
+Webserv uses an NGINX-inspired configuration format consisting of `server` and `location` blocks.
+
+#### Supported Directives
+
+| Directive | Description |
+| --- | --- |
+| `host` | IP address on which the server listens |
+| `listen` | Listening port |
+| `client_max_body_size` | Maximum accepted request body size |
+| `error_page` | Custom HTML page associated with an HTTP error status |
+| `location` | Defines configuration rules for a URL path |
+| `methods` | HTTP methods permitted within a location |
+| `root` | Filesystem directory associated with a location |
+| `index` | Default file served when requesting a directory |
+| `autoindex` | Enables or disables automatic directory listings |
+| `upload_enable` | Enables or disables file uploads |
+| `upload_store` | Directory where uploaded files are stored |
+| `return` | Defines an HTTP redirect |
+| `cgi_ext` | Associates a file extension with a CGI interpreter |
+
+#### Configuration Example
 
 ```nginx
 server {
-    listen 8080;
     host 127.0.0.1;
-    client_max_body_size 128000000;
+    listen 8080;
+    client_max_body_size 10M;
 
     error_page 404 www/Our_Site/errors/404.html;
     error_page 500 www/Our_Site/errors/500.html;
 
     location / {
         methods GET;
-        root www/Our_Site/;
+        root www/Our_Site;
         index index.html;
-        autoindex on;
     }
 
-    location /up {
+    location /uploads {
         methods GET POST DELETE;
         root www/Our_Site/uploads;
         upload_enable on;
-        upload_store www/Our_Site/uploads/test;
+        upload_store www/Our_Site/uploads;
         autoindex on;
     }
 
-    location /old {
+    location /old-page {
         methods GET;
         return 301 /;
     }
 
-    location /cgi {
+    location /cgi-bin {
         methods GET POST;
         root www/Our_Site/cgi-bin;
         cgi_ext .py /usr/bin/python3;
@@ -107,191 +198,148 @@ server {
 }
 ```
 
-The most specific matching location is selected. Resource paths are resolved relative to that location's configured root, after removing the matched URL prefix. When uploads are enabled, POST uses `upload_store` instead of `root`. Body-size limits can also be configured per location.
-
-Use trusted CGI directories that are separate from writable upload directories. Ensure CGI scripts cannot also be served as static files through another route. For example, the CGI location can be named `/cgi-bin` to match the directory beneath the website root; adjust CGI URLs accordingly.
-
-### Usage examples
-
-The examples below use the main server and the `/up`, `/old` and `/cgi` locations shown above.
-
-```bash
-BASE=http://127.0.0.1:8080
-
-# Static files and the default index
-curl -i "$BASE/"
-curl -i "$BASE/style.css"
-
-# Directory listing and redirect
-curl -i "$BASE/up/test/"
-curl -i -L "$BASE/old"
-
-# Custom error page and a disallowed method
-curl -i "$BASE/nonexistent.txt"
-curl -i -X POST --data 'Hello' "$BASE/"
-```
-
-#### Upload, retrieve and delete a file
-
-```bash
-NAME="webserv_demo_$(date +%s)_$$.txt"
-printf 'Hello from Webserv\n' > /tmp/webserv_demo.txt
-
-# POST: 201 Created
-curl -i --data-binary @/tmp/webserv_demo.txt "$BASE/up/$NAME"
-
-# GET: 200 OK
-curl -fsS "$BASE/up/test/$NAME" -o /tmp/webserv_download.txt
-cmp /tmp/webserv_demo.txt /tmp/webserv_download.txt
-
-# DELETE: 204 No Content
-curl -i -X DELETE "$BASE/up/test/$NAME"
-```
-
-Because the configured upload store is a subdirectory of the GET/DELETE root, uploaded files are retrieved and deleted through `/up/test/` rather than `/up/`. This is an intentional configuration choice.
-
-#### CGI
-
-The supplied Bash script can be invoked using:
-
-```bash
-curl -i "$BASE/cgi/list.sh"
-```
-
-Python scripts placed in the configured CGI directory can be invoked with GET or POST. For example, if a script named `example.py` is present:
-
-```bash
-curl -i "$BASE/cgi/example.py?name=webserv"
-curl -i --data-binary 'Hello CGI' "$BASE/cgi/example.py"
-```
-
-The server decodes chunked request bodies before passing them to CGI stdin, provides request information in environment variables, executes the interpreter in the script's directory and collects stdout until EOF. It then parses the CGI headers and constructs an HTTP response. CGI failures and timeouts are handled with error responses.
-
-#### Cookies and sessions (bonus)
-
-```bash
-JAR=$(mktemp)
-
-curl -i -c "$JAR" "$BASE/session"
-curl -i -b "$JAR" -c "$JAR" "$BASE/session"
-curl -i -b "$JAR" -c "$JAR" "$BASE/session?reset=1"
-
-rm -f "$JAR"
-```
-
-The first request creates a session and returns a `Set-Cookie` header and JSON containing a session ID and visit count. Subsequent requests with the cookie reuse the session. The reset endpoint creates a new session. Sessions expire after 30 minutes of inactivity, and the server checks for expired entries every 60 seconds. This is a demonstration of session management, not a production authentication system.
-
 ## Architecture
 
+Webserv separates its implementation into three main layers: network communication, HTTP protocol processing, and resource handling. These components work together through a single `poll()` event loop.
+
 ```text
-Configuration parser
-        |
-        v
-Listening sockets --> Single poll() event loop
-                        |             |
-                  Client sockets   CGI pipes
-                        |             |
-                   HTTP parser        |
-                        |             |
-                   HttpRequest        |
-                        |             |
-                Resource handling     |
-             (GET / POST / DELETE)    |
-                        |             |
-                 Static files / CGI --+
-                        |
-                   HttpResponse
-                        |
-                Response builder
-                        |
-                 Client socket
+                    Configuration
+                          |
+                          v
+                   Bind and listen
+                          |
+                          v
+              +----------------------+
+              |  poll() event loop   |<-------------------+
+              +----------------------+                    |
+                   |            |                         |
+             Client sockets   CGI pipes                   |
+                   |            |                         |
+                   v            |                         |
+              HTTP parser       |                         |
+                   |            |                         |
+                   v            |                         |
+              HttpRequest       |                         |
+                   |            |                         |
+                   v            |                         |
+            Resource handling   |                         |
+                   |            |                         |
+        +----------+------------+-----------+             |
+        |          |            |           |             |
+       GET        POST        DELETE     Sessions         |
+        |          |            |           |             |
+        +----------+------------+-----------+             |
+                   |            |                         |
+              Static files     CGI                        |
+              and generated    execution                  |
+              content           |                         |
+                   |            |                         |
+                   +-----+------+                         |
+                         |                                |
+                    HttpResponse                          |
+                         |                                |
+                  Response builder                        |
+                         |                                |
+                    Send response                         |
+                         |                                |
+                         +--------------------------------+
 ```
 
-The implementation separates networking, protocol parsing and resource handling. Socket and CGI pipe I/O is driven by readiness events. Regular disk files are accessed directly, as permitted by the Webserv subject (version 24.0, section IV.1).
+Socket and CGI pipe operations are driven by readiness events. Regular disk files are accessed directly, as permitted by the Webserv subject (version 24.0, section IV.1).
+
+### Core Components
 
 | Component | Responsibilities |
 | --- | --- |
-| `src/core/server.cpp` | Listening sockets, client lifecycle, event loop, timeouts, CGI pipe monitoring and child cleanup |
-| `src/http/config.cpp`, `configParser.cpp` | Configuration parsing and validation |
-| `src/http/http.cpp`, `http_helper.cpp` | Incremental HTTP request parsing, headers, body framing and chunk decoding |
-| `src/http/response.cpp` | HTTP status lines, response headers, cookies and response serialization |
-| `src/Execution/Exec_Rsp.cpp` | Location selection, path resolution, static files, uploads, deletion, redirects, autoindex and resource error responses |
-| `src/Execution/Exec_Cgi.cpp` | CGI environment, interpreter execution, pipes and output parsing |
-| `src/http/session.cpp` | Session creation, lookup, expiration and cleanup |
+| `src/core/server.cpp` | Socket initialization, connection management, I/O multiplexing, client timeouts, CGI pipe monitoring and child process cleanup |
+| `src/http/config.cpp` | Server and location configuration structures and validation |
+| `src/http/configParser.cpp` | Configuration file parsing and directive processing |
+| `src/http/http.cpp` | Incremental HTTP request parsing, request validation and body processing |
+| `src/http/http_helper.cpp` | HTTP parsing utilities and supporting functions |
+| `src/http/response.cpp` | HTTP response serialization, status codes, headers, cookies and body framing |
+| `src/Execution/Exec_Rsp.cpp` | Server and location selection, path resolution, GET, POST, DELETE, redirects, autoindex and resource error handling |
+| `src/Execution/Exec_Cgi.cpp` | CGI environment construction, interpreter execution, pipe initialization and CGI response parsing |
+| `src/http/session.cpp` | Session creation, cookie identification, session lookup, expiration and memory cleanup |
 
-### Scope and technical choices
+### Request Lifecycle
 
-- Multiple websites are selected by their listening interface and port. Name-based virtual hosting is outside our implementation scope and is optional in the subject.
-- CGI is selected by file extension. Additional path segments after the script filename and CGI internal redirects are not implemented as general features; the current `PATH_INFO` behavior is retained for tester compatibility.
-- CGI output is limited to 128 MiB, CGI headers to 16 KiB, and CGI execution to 30 seconds.
-- File responses can be streamed from a descriptor; generated responses and CGI output use memory buffers.
-- This is an educational HTTP server, not a complete implementation of every HTTP RFC or a production deployment. Configuration must be chosen to avoid overlapping CGI and static-file access rules.
+1. Load and validate the configuration file.
+2. Initialize listening sockets for the configured servers.
+3. Monitor sockets and CGI pipes through `poll()`.
+4. Accept incoming client connections.
+5. Receive and incrementally parse HTTP requests.
+6. Select the appropriate server and longest matching location.
+7. Validate the request path, method and applicable body-size limit.
+8. Process the requested resource, execute CGI, or handle session requests.
+9. Construct the HTTP response.
+10. Send the response using readiness-driven socket operations.
+11. Reuse or close the client connection as appropriate and release associated resources.
 
-## Testing
+### CGI Architecture
 
-Development testing covered HTTP functionality, CGI execution, concurrency, resource cleanup and error paths using `curl`, Python socket scripts, `/proc` monitoring and Valgrind. The following are results observed during development, not guarantees for all possible workloads.
+CGI allows Webserv to execute external programs and return dynamically generated HTTP content.
 
-| Test | Observed result |
-| --- | --- |
-| Sequential CGI GET and POST | 500 successful requests of each type |
-| Concurrent CGI GET and POST | 500 successful requests of each type at concurrency 20 |
-| CGI failures and malformed output | Expected 502 responses; resources released |
-| Simultaneous CGI timeouts | 20 expected 504 responses; children reaped |
-| Large CGI request and response bodies | 5 MiB input and 8 MiB output handled correctly |
-| CGI output above limit | 502; server recovered |
-| Static files, uploads, downloads, deletion and error pages | Expected status codes; FD counts returned to baseline |
-| Interrupted transfers | Resources released; incomplete upload not created |
-| FD exhaustion | Server survived a 64-FD limit and recovered; CGI pipe allocation failures returned 500 |
-| Session stress | 4,000 successful independent session requests; expired entries removed and memory stabilized |
-| Valgrind (main server process) | 0 definitely, indirectly or possibly lost bytes; 0 reported memory errors |
-
-The Valgrind run was stopped with Ctrl+C; it reported 84,256 bytes still reachable and a listening socket open at exit, rather than lost heap allocations or leaked request resources. The resource monitoring tests showed no persistent FD or pipe leaks or zombie processes in the tested workloads.
-
-For reproduction of the mandatory Siege availability check, create an empty page in the main website root and run:
-
-```bash
-# While Webserv is running
-siege -b -c 20 -t 1M http://127.0.0.1:8080/siege_empty.html
+```text
+                   Webserv
+                      |
+              Prepare CGI environment
+                      |
+                    fork()
+                      |
+         +------------+------------+
+         |                         |
+    Parent process            Child process
+         |                         |
+         |                    CGI interpreter
+         |                         |
+         +---- stdin pipe -------->|
+         |                         |
+         |<--- stdout pipe --------+
+         |                         |
+    Collect output            Execute script
+         |                         |
+    Parse response             Terminate
+         |
+    Reap child process
+         |
+    Build HTTP response
 ```
 
-The evaluation target is availability above 99.5%, stable memory usage, no hanging connections and continued operation without restarting. The exact availability should be measured on the final build.
+The parent process manages CGI communication using non-blocking pipes monitored by the main event loop. CGI execution does not require a separate event loop.
 
-For memory and descriptor checks:
+Execution timeouts, output limits and child process cleanup prevent failed CGI programs from indefinitely occupying server resources.
 
-```bash
-valgrind --leak-check=full --show-leak-kinds=all \
-    --track-origins=yes --track-fds=yes --trace-children=no \
-    ./webserv default.conf
-```
+### Session Management
 
-Run HTTP and CGI requests from another terminal, then inspect the Valgrind report. The 42 tester can also be run against the dedicated test website after setting the correct executable permissions and interpreter path:
+The session system demonstrates how state can be maintained across otherwise stateless HTTP requests.
 
-```bash
-./www/tester http://127.0.0.1:8090
-```
+- Sessions are stored in memory using a server-side map.
+- Each session receives a unique 32-character hexadecimal identifier.
+- The identifier is transmitted through a `Session` cookie.
+- Existing sessions are recognized by their cookie.
+- Sessions track visits and last activity.
+- Inactive sessions expire after 30 minutes.
+- Automatic cleanup runs every 60 seconds.
+
 
 ## Resources
 
 ### References
 
 - 42 Webserv subject, version 24.0 — project requirements, configuration and evaluation scope.
-- [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html)
-- [RFC 9112 — HTTP/1.1](https://www.rfc-editor.org/rfc/rfc9112.html)
-- [RFC 3875 — Common Gateway Interface (CGI/1.1)](https://www.rfc-editor.org/rfc/rfc3875.html)
-- [RFC 6265 — HTTP State Management Mechanism](https://www.rfc-editor.org/rfc/rfc6265.html)
-- [IANA HTTP Status Code Registry](https://www.iana.org/assignments/http-status-codes/)
-- [Linux manual pages — poll(2)](https://man7.org/linux/man-pages/man2/poll.2.html), [socket(2)](https://man7.org/linux/man-pages/man2/socket.2.html), [fcntl(2)](https://man7.org/linux/man-pages/man2/fcntl.2.html), [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html), [waitpid(2)](https://man7.org/linux/man-pages/man2/waitpid.2.html)
-- [NGINX HTTP core module documentation](https://nginx.org/en/docs/http/ngx_http_core_module.html) — reference for configuration concepts.
-- [Valgrind user manual](https://valgrind.org/docs/manual/manual.html) and [curl documentation](https://curl.se/docs/).
+- [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/html/#intro) — Socket programming and network communication.
+- [CGI Programming on the World Wide Web — O'Reilly](https://www.oreilly.com/openbook/cgi/) — CGI fundamentals and execution.
+- [RFC 7230 — HTTP/1.1: Message Syntax and Routing](https://datatracker.ietf.org/doc/html/rfc7230) — HTTP message structure, parsing and body framing.
+- [RFC 3875 — Common Gateway Interface (CGI/1.1)](https://datatracker.ietf.org/doc/html/rfc3875) — CGI specifications and environment variables.
+- [IANA HTTP Status Code Registry](https://www.iana.org/assignments/http-status-codes/) — HTTP response status codes.
+- Linux manual pages — [poll(2)](https://man7.org/linux/man-pages/man2/poll.2.html), [socket(2)](https://man7.org/linux/man-pages/man2/socket.2.html), [fcntl(2)](https://man7.org/linux/man-pages/man2/fcntl.2.html), [execve(2)](https://man7.org/linux/man-pages/man2/execve.2.html), [waitpid(2)](https://man7.org/linux/man-pages/man2/waitpid.2.html).
+- [NGINX HTTP Core Module Documentation](https://nginx.org/en/docs/http/ngx_http_core_module.html) — Server configuration and routing concepts.
+- [What Happens Before the Backend Gets the Request](https://www.youtube.com/watch?v=gSQoA4SYhJY) — Network communication and the journey of an HTTP request before reaching the backend.
+- [Deep Dive on How Static Files Are Served with HTTP](https://www.youtube.com/watch?v=rIcahiIklSk) — Understanding static file serving, kernel operations, sockets, filesystem access, memory management and zero-copy techniques.
 
 ### Use of AI
 
-ChatGPT was used as a development and learning aid, particularly for:
-
 - Understanding HTTP semantics, routing, filesystem handling, CGI communication and session lifecycles.
 - Planning the resource-handling flow and discussing integration between the server event loop, HTTP parser and response builder.
-- Reviewing source code, suggesting code changes and snippets, identifying edge cases and reasoning about error handling, memory management and descriptor ownership.
-- Preparing `curl` and Python tests, stress and resource-leak testing procedures, interpreting Valgrind and `/proc` results, and preparing evaluation checklists.
-- Drafting this README and organizing technical documentation.
+- Preparing stress tests, memory leak tests and functional tests to verify server stability and correctness.
 
-AI suggestions were reviewed against the project requirements and tested where applicable. The team remains responsible for understanding, verifying and explaining the submitted implementation.

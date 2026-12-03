@@ -188,7 +188,6 @@ bool	HttpParser::valid_transfer_encoding(const std::string& value) const{
 
 ////////
 
-
 bool	HttpParser::validate_request_headers(){
 	std::map<std::string, std::string>::iterator	host;
 
@@ -371,7 +370,7 @@ bool	HttpParser::set_error(ErrorCode code){
 void	HttpParser::reset(){
 	state = REQUEST_LINE;
 
-	std::string().swap(request.body); //new
+	std::string().swap(request.body);
 
 	request = HttpRequest();
 	content_length = 0;

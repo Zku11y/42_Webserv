@@ -14,24 +14,12 @@ ConfigParser::ConfigParser(const std::string& filename)
 	_locationHandlers["return"] = &ConfigParser::parseReturn;
 	_locationHandlers["client_max_body_size"] = &ConfigParser::parseClientMaxBodySize;
 	_locationHandlers["cgi_ext"] = &ConfigParser::parseCgiExt;
-	
 	//////////
-	//////////
-	//////////
-	//////////
-
 	_serverHandlers["listen"] = &ConfigParser::parseListen;
 	_serverHandlers["host"] = &ConfigParser::parseHost;
-	// _serverHandlers["server_name"] = &ConfigParser::parseServerName;
 	_serverHandlers["client_max_body_size"] = &ConfigParser::parseClientMaxBodySize;
 	_serverHandlers["error_page"] = &ConfigParser::parseErrorPage;
 }
-
-
-////////////
-////////////
-////////////
-////////////
 
 void	ConfigParser::parseMethods(LocationConfig& location){
 	expect("methods");
@@ -149,9 +137,6 @@ void	ConfigParser::parseCgiExt(LocationConfig& location){
 }
 
 ////////////
-////////////
-////////////
-////////////
 
 int	ConfigParser::strtoi(const std::string& value){
 	std::stringstream	s;
@@ -231,15 +216,6 @@ void	ConfigParser::parseHost(ServerConfig& server){
 	expect(";");
 }
 
-// void	ConfigParser::parseServerName(ServerConfig& server){
-// 	expect("server_name");
-// 	if (!hasMoreTokens() || currentToken() == ";")
-// 		throw std::runtime_error("Expected server name");
-// 	server.setServerName(currentToken());
-// 	advance();
-// 	expect(";");
-// }
-
 size_t	ConfigParser::parseSize(const std::string& value){
 	size_t				multiplayer;
 	size_t				number;
@@ -306,12 +282,7 @@ void	ConfigParser::parseErrorPage(ServerConfig& server){
 	server.addErrorPage(code, path);
 }
 
-
 ////////////
-////////////
-////////////
-////////////
-
 
 ConfigParser::~ConfigParser(){
 }
@@ -466,7 +437,7 @@ void ConfigParser::parse(Config& config){
 	readFile();
 	tokenize();
 
-    std::string().swap(_content); //new
+    std::string().swap(_content);
 
 	parseConfig(config);
 }

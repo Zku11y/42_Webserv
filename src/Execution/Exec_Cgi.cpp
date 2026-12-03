@@ -498,7 +498,7 @@ void ft_handle_error_3(Client& client, int s)
     client.rsp.status_code=s;
     client.rsp.headers.clear();
     client.rsp.set_cookies.clear();
-    std::string().swap(client.cgi_rsp.raw_output); //new
+    std::string().swap(client.cgi_rsp.raw_output);
 
     client.rsp.headers["Content-Type"] = "text/html";
 
@@ -665,7 +665,7 @@ void ft_cgi_finish(Client& client)
         }
         else if (
             key == "content-length" ||
-            key == "connection" || //later
+            key == "connection" ||
             key == "keep-alive" ||
             key == "te" ||
             key == "trailer" ||
@@ -681,7 +681,7 @@ void ft_cgi_finish(Client& client)
         }
     }
 
-    // 4. Handle Location without explicit Status
+    //  Handle Location without explicit Status
     if (f_has_location && !f_has_status)
     {
         std::string location = ft_to_lower_2(tmp_headers["location"]);

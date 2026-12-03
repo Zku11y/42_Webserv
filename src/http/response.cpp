@@ -14,12 +14,18 @@ HttpResponseBuilder::HttpResponseBuilder() {
 	status_message[403] = "Forbidden";
 	status_message[404] = "Not Found";
 	status_message[405] = "Method Not Allowed";
+	status_message[408] = "Request Timeout";
 	status_message[409] = "Conflict";
+	status_message[411] = "Length Required";
 	status_message[413] = "Content Too Large";
+	status_message[414] = "URI Too Long";
 	status_message[415] = "Unsupported Media Type";
+	status_message[417] = "Expectation Failed";
+	status_message[431] = "Request Header Fields Too Large";
 	status_message[500] = "Internal Server Error";
 	status_message[501] = "Not Implemented";
 	status_message[502] = "Bad Gateway";
+	status_message[503] = "Service Unavailable";
 	status_message[504] = "Gateway Timeout";
 	status_message[505] = "HTTP Version Not Supported";
 }

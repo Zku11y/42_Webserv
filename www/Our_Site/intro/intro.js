@@ -6,12 +6,13 @@ const display = document.getElementById("display");
 const tester = document.getElementById("tester");
 const brandScreens = document.querySelectorAll(".monitor-brand");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const TAB_SCREENS = { "#project": "monitor", "#requests": "crt", "#session": "crt" };
+const TAB_SCREENS = { "#project": "monitor", "#requests": "crt", "#uploads": "crt", "#session": "crt" };
 const CRT_TRAVEL_MS = 1200;
 const ZOOM_MS = 550;
 
 let state = "loading";
 let room;
+let consoleDocument;
 let resizeObserver;
 let frame = 0;
 let bootStartedAt;
@@ -50,6 +51,7 @@ function showWide() {
   const atCrt = view.screen === "crt";
   enter.textContent = atCrt ? "Zoom in on the CRT" : "Zoom in on the Project monitor";
   enter.hidden = false;
+  restoreRoute();
 }
 
 function positionSurface(wrapper, surface, projection) {
@@ -95,12 +97,15 @@ function setDisplayInteractive(interactive) {
 
 function showTesterWhenLoaded() {
   const embedded = tester.contentDocument;
-  if (!embedded || embedded.URL === "about:blank") return;
+  if (!embedded || embedded.URL === "about:blank" || consoleDocument === embedded) return;
+  consoleDocument = embedded;
   embedded.documentElement.classList.add("on-display");
-  embedded.addEventListener("webserv:tab-change", followTab);
+  embedded.addEventListener("webserv:tab-request", ({ detail }) => {
+    if (TAB_SCREENS[detail]) navigateRoom(detail);
+  });
   embedded.addEventListener("keydown", handleEscape);
   tester.classList.add("is-loaded");
-  followTab({ detail: embedded.defaultView.location.hash });
+  restoreRoute();
   setDisplayInteractive(state === "console");
 }
 
@@ -165,7 +170,9 @@ function moveCamera(name, wide) {
 }
 
 function enterConsole() {
-  if (state === "ready") openScreen(view.screen);
+  if (state !== "ready") return;
+  const tab = consoleDocument?.querySelector('[role="tab"][aria-selected="true"]');
+  navigateRoom(tab?.hash || "#project");
 }
 
 function openScreen(name) {
@@ -177,11 +184,24 @@ function openScreen(name) {
   moveCamera(name, false);
 }
 
-function followTab({ detail }) {
-  const name = TAB_SCREENS[detail] || "monitor";
-  if (name !== view.screen && ["ready", "console", "approaching", "returning"].includes(state)) {
-    openScreen(name);
+function navigateRoom(hash) {
+  if (location.hash !== hash) history.pushState(null, "", hash || location.pathname + location.search);
+  restoreRoute();
+}
+
+function restoreRoute() {
+  const hash = location.hash;
+  const name = TAB_SCREENS[hash];
+  if (hash && !name) history.replaceState(null, "", location.pathname + location.search);
+  if (!consoleDocument || ["loading", "booting", "unavailable"].includes(state)) return;
+  if (!name) {
+    if (!view.wide) leaveConsole();
+    return;
   }
+
+  // Suspend interaction before selecting a tab on a different screen.
+  if (view.wide || name !== view.screen) openScreen(name);
+  consoleDocument.dispatchEvent(new CustomEvent("webserv:select-tab", { detail: hash }));
 }
 
 function leaveConsole() {
@@ -194,7 +214,7 @@ function handleEscape(event) {
   if (event.key !== "Escape" || event.defaultPrevented) return;
   if (state !== "console" && state !== "approaching") return;
   event.preventDefault();
-  leaveConsole();
+  navigateRoom("");
 }
 
 function showFallback(error) {
@@ -202,7 +222,8 @@ function showFallback(error) {
   changeState("unavailable");
   if (resizeObserver) resizeObserver.disconnect();
   cancelAnimationFrame(frame);
-  location.replace(tester.src);
+  const hash = TAB_SCREENS[location.hash] ? location.hash : "";
+  location.replace(tester.src + hash);
 }
 
 function canZoomIn(event) {
@@ -211,6 +232,8 @@ function canZoomIn(event) {
 
 enter.addEventListener("click", enterConsole);
 window.addEventListener("keydown", handleEscape);
+window.addEventListener("popstate", restoreRoute);
+window.addEventListener("hashchange", restoreRoute);
 tester.addEventListener("load", showTesterWhenLoaded);
 experience.addEventListener("click", event => {
   if (canZoomIn(event)) enterConsole();

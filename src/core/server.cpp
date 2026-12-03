@@ -3,25 +3,16 @@
 #include "../../inc/Execution/Execution.hpp"
 #include "../../inc/http/session.hpp"
 
-// TODO: any push back and other functions that allocate need to be checked so that they
-//         don't throw and end the whole program
-
-
-// ----------------------------------------------------------
-// ----------------------------------------------------------
-
 static void ft_log_request(const HttpRequest& req)
 {
     ft_log("\n========================================");
     ft_log("          PARSED HTTP REQUEST");
     ft_log("========================================");
 
-    // Connection information
     ft_log("\n[CONNECTION]");
     ft_log("Local Host    : [" << req.localHost << "]");
     ft_log("Local Port    : [" << req.localPort << "]");
 
-    // Request line
     ft_log("\n[REQUEST LINE]");
     ft_log("Method        : [" << req.method << "]");
     ft_log("Target        : [" << req.target << "]");
@@ -29,12 +20,10 @@ static void ft_log_request(const HttpRequest& req)
     ft_log("Query String  : [" << req.queryString << "]");
     ft_log("HTTP Version  : [" << req.version << "]");
 
-    // Parsed Host header
     ft_log("\n[HOST]");
     ft_log("Host          : [" << req.host << "]");
     ft_log("Port          : [" << req.port << "]");
 
-    // HEADERS
     ft_log("\n[HEADERS] (" << req.headers.size() << ")");
     for (std::map<std::string, std::string>::const_iterator it =
          req.headers.begin(); it != req.headers.end(); ++it)
@@ -43,7 +32,6 @@ static void ft_log_request(const HttpRequest& req)
     }
 
 
-    // Body
     ft_log("\n[BODY]");
     ft_log("Body Size     : " << req.body.size() << " bytes");
     ft_log("Body Content  : [" << req.body.substr(0, 200) << "]");
@@ -56,11 +44,9 @@ static void ft_log_response(const HttpResponse& rsp)
     ft_log("          HTTP RESPONSE");
     ft_log("========================================");
 
-    // Status
     ft_log("\n[STATUS]");
     ft_log("Status Code   : [" << rsp.status_code << "]");
 
-    // Headers
     ft_log("\n[HEADERS] (" << rsp.headers.size()
         + rsp.set_cookies.size() << ")");
         
@@ -70,14 +56,12 @@ static void ft_log_response(const HttpResponse& rsp)
         ft_log("  " << it->first << " : [" << it->second << "]");
     }
 
-    // Set-Cookie headers
     ft_log("\n[SET-COOKIES] (" << rsp.set_cookies.size() << ")");
     for(size_t i = 0; i < rsp.set_cookies.size(); i++)
     {
         ft_log("  Set-Cookie : [" << rsp.set_cookies[i] << "]");
     }
 
-    // Body
     ft_log("\n[BODY]");
     ft_log("Body FD       : [" << rsp.body_fd << "]");
     ft_log("Body Size     : [" << rsp.body_size << "] bytes");
@@ -91,10 +75,6 @@ static void ft_log_response(const HttpResponse& rsp)
 
     ft_log("========================================\n");
 }
-
-// ----------------------------------------------------------
-// ----------------------------------------------------------
-
 
 void sk_remove_pollfd(std::vector<pollfd> &pollfds, int fd){
   for(size_t i = 0; i < pollfds.size(); ++i){
@@ -208,10 +188,8 @@ uint32_t convert_ip(std::string &ip){
     if (part != 3 || digits == 0)
         return -1;
 
-    uint32_t result = (parts[0] << 24) |
-                      (parts[1] << 16) |
-                      (parts[2] << 8)  |
-                       parts[3];
+    uint32_t result = (parts[0] << 24) | (parts[1] << 16) |
+                        (parts[2] << 8)  | parts[3];
 
     return result;
 }
@@ -298,8 +276,6 @@ void sk_add_pipe(CgiPipeMap &pipe_map, std::vector<pollfd> &pollfds, int pipe_fd
   pollfds.push_back(pfd);
 }
 
-//void sk_close_pipe();
-
 bool sk_add_pipes(CgiPipeMap &pipe_map, std::vector<pollfd> &pollfds, Client &client){
   if(!sk_setup_fd(client.cgi_rsp.stdout_read_fd) || !sk_setup_fd(client.cgi_rsp.stdin_write_fd))
     return false;
@@ -350,7 +326,7 @@ bool sk_handle_pipes(CgiPipe pipe, CgiPipeMap &pipes, int i, std::vector<pollfd>
           return true;       
     }
     pipe.client.cgi_rsp.stdin_write_fd = -1;
-    std::string().swap(pipe.client.parsed_req.body); //new -> free the request
+    std::string().swap(pipe.client.parsed_req.body);
   }
   else if(pipe.p_type == P_STDOUT){
     if((pollfds[i].revents & (POLLERR)))
@@ -379,23 +355,6 @@ bool sk_handle_pipes(CgiPipe pipe, CgiPipeMap &pipes, int i, std::vector<pollfd>
   return true;
 }
 
-
-// void sk_generate_error(Client &crnt_client, std::vector<pollfd> &pollfds, int i, int error_code){
-
-//   crnt_client.parsed_req = crnt_client.parser.get_request();;
-//   ft_log_request(crnt_client.parsed_req);
-//   ft_handle_error_3(crnt_client, error_code);
-//   ft_log_response(crnt_client.rsp);
-//   // crnt_client.rsp.headers["Connection"] = "close";
-//   HttpResponseBuilder builder;
-//   builder.build(crnt_client.rsp);
-
-//   crnt_client.r_bytes = 0;
-//   crnt_client.status = WRITE_THEN_CLOSE;
-//   crnt_client.t_out = get_time();
-//   pollfds[i].events = POLLOUT;
-// }
-
 void sk_generate_error(Client &crnt_client,
     std::vector<pollfd> &pollfds, int i, int error_code)
 {
@@ -407,7 +366,7 @@ void sk_generate_error(Client &crnt_client,
     }
 
     ft_log_request(crnt_client.parsed_req);
-        std::string().swap(crnt_client.parsed_req.body); //free mem
+        std::string().swap(crnt_client.parsed_req.body);
         ft_handle_error_3(crnt_client, error_code);
     ft_log_response(crnt_client.rsp);
 
@@ -430,8 +389,8 @@ int connection_handler(Config &cfg){
   
   std::vector<ServerConfig> servers = cfg.getServers();
 
-  sessionManager clients_session;//session map;
-  double session_cleanup_t = get_time(); // cleanup timeout
+  sessionManager clients_session;
+  double session_cleanup_t = get_time();
 
 
   for(size_t i = 0; i < servers.size(); i++){
@@ -441,13 +400,11 @@ int connection_handler(Config &cfg){
   if(serverfds.empty())
     return 1;
 
-  // ft_log("Prototype listening on http://localhost:"<< client.port);
-
   while(true){
 
     double t = get_time(); 
     if(t - session_cleanup_t >= 60000)
-    {   // clean up invalid session evry 60s;
+    {
         clients_session.cleanSession();
         session_cleanup_t = t;
     }
@@ -456,9 +413,9 @@ int connection_handler(Config &cfg){
       std::cerr << "All sockets (server and client) were closed\n";
       break;
     }
-    int res = poll(&pollfds[0], pollfds.size(), 100); // TODO: may need to change timeout to something like 50 or 100
+    int res = poll(&pollfds[0], pollfds.size(), 100);
     if(res < 0){
-      if(errno == EINTR) // REASON: in the case of interruptions such as CGI signals
+      if(errno == EINTR)
         continue;
       std::cerr << "Error: poll failed\n";
       break;
@@ -468,17 +425,12 @@ int connection_handler(Config &cfg){
     for(size_t i = pollfds.size(); i > 0;){
       i--;
       
-      //if(pollfds[i].revents == 0)
-      //  continue;
-
       typefd type = CLIENT;
 
       for(size_t j = serverfds.size(); j > 0;){
-      // ft_log("bye");
       j--;
         
       
-      // std::cout << serverfds[j].ip << ":" << serverfds[j].port << "\n";
         if(pollfds[i].fd != serverfds[j].fd)
           continue;
 
@@ -510,11 +462,10 @@ int connection_handler(Config &cfg){
         continue;
       }
 
-      if(type != CLIENT || clients.empty()) continue; // if not server, its client, but if client isn't added yet then unused fd in pollfds
+      if(type != CLIENT || clients.empty()) continue;
 
-      // ft_log("Hi im a new client! :DDDD");
       std::map<int, Client>::iterator found = clients.find(pollfds[i].fd);
-      if(found == clients.end()){ // IMPORTANT: add check for CGI pipe, this skips the moment its not a client fd
+      if(found == clients.end()){
         close(pollfds[i].fd);
         pollfds.erase(pollfds.begin() + i);
         continue;
@@ -543,32 +494,16 @@ int connection_handler(Config &cfg){
           char buffer[R_BUFF_SIZE];
           ssize_t res = recv(pollfds[i].fd, buffer, sizeof(buffer), 0);
 
-          // client sent data, write it in r_buff, parser reads it and continues creating request
           if (res > 0){ 
             crnt_client.r_bytes = res;
             crnt_client.tr_bytes += res;
             crnt_client.t_out = get_time();
             crnt_client.request_buffer.append(buffer, res);
-            // crnt_client.parser.parse(crnt_client.request_buffer);
           }
 
-          // client closes its end of write, switch to POLLOUT and send response
-            // (got a full request and generated a proper response /
-            //  got an unfinished request and generated an error response)
-            // client socket auto closes when timeout is reached
           if(res == 0)
             reached_eof = true;
-          //   crnt_client.r_bytes = 0; // parser must stop expecting more reads and finish the response
-          //   crnt_client.status = WRITE_THEN_CLOSE; // write code should check for CLOSED before switching to READ and POLLIN, in that case close and cleanup
-          //   pollfds[i].events = POLLOUT;
-          //   crnt_client.t_out = get_time();
 
-          //   // TODO: generate a response
-          //   ft_log("here");
-          // }
-
-          // an error was flagged, but since we can't check errno we can't diff between
-            // a server breaking error and a simple pause flag sent by the client, so we close the socket
           else if (res < 0){
             clients_to_close.insert(crnt_client.fd);
             continue;
@@ -584,8 +519,7 @@ int connection_handler(Config &cfg){
 
         else if(crnt_client.parser.is_complete()){
       
-          // crnt_client.parsed_req = crnt_client.parser.get_request();   // old
-          crnt_client.parser.transfer_request(crnt_client.parsed_req);  //new -> memory optimazion , remove hard copy , to .swap() function
+          crnt_client.parser.transfer_request(crnt_client.parsed_req);
 
           crnt_client.parsed_req.localHost = crnt_client.localHost; 
           crnt_client.parsed_req.localPort = crnt_client.localPort; 
@@ -595,7 +529,7 @@ int connection_handler(Config &cfg){
           exec_client.ft_handle_resource(crnt_client, cfg, clients_session);
           if(crnt_client.status == WAIT){
             crnt_client.t_out = get_time();
-            pollfds[i].events = 0; // pause the client's events until cgi finishes
+            pollfds[i].events = 0;
 
             if(!sk_add_pipes(pipes, pollfds, crnt_client))
               clients_to_close.insert(crnt_client.fd);
@@ -603,18 +537,8 @@ int connection_handler(Config &cfg){
             continue;
           }
 
-          std::string().swap(crnt_client.parsed_req.body); //new
+          std::string().swap(crnt_client.parsed_req.body);
           crnt_client.r_bytes = 0;
-
-          // std::map<std::string, std::string>::const_iterator connection =
-          //     crnt_client.parsed_req.headers.find("connection");
-
-          // if (connection != crnt_client.parsed_req.headers.end() && connection->second == "close") {
-          //     crnt_client.status = WRITE_THEN_CLOSE;
-          //     crnt_client.rsp.headers["Connection"] = "close";
-          // } else {
-          //     crnt_client.status = WRITE;
-          // }
 
           crnt_client.status = WRITE; 
           pollfds[i].events = POLLOUT;
@@ -636,18 +560,12 @@ int connection_handler(Config &cfg){
           }     
         }
 
-      }  // [ ... ] call the parse and CGI functions, must communicate when client is removed
-          // get info on request finished to switch event to POLLOUT + status to WRITE and vise versa with the response 
+      }
 
-      if(pollfds[i].revents & POLLOUT){
-
-      //	else if (crnt_client.rsp.body_size <= MAX_INLINE_BODY)
-      // 
+      if((crnt_client.status == WRITE || crnt_client.status == WRITE_THEN_CLOSE) && (pollfds[i].revents & POLLOUT)){
 
         if(crnt_client.rsp.body_fd != -1 && crnt_client.tw_bytes == crnt_client.rsp.responc.size()){
 
-//          std::cout << "ITS USING THE BODY_FD FINALLYYYYYYYYY\n";
-  
           char buff[W_BUFF_SIZE];
           if(crnt_client.response_buffer.empty() && crnt_client.fd_bytes_left > 0){
             ssize_t amount = crnt_client.fd_bytes_left < W_BUFF_SIZE ? crnt_client.fd_bytes_left : W_BUFF_SIZE;
@@ -696,8 +614,6 @@ int connection_handler(Config &cfg){
             crnt_client.t_out = get_time();
           }
 
-          // if res == 0 : ignore and move on. if we keep getting 0 timeout will eventually stop it
-
           if(res < 0){
             clients_to_close.insert(crnt_client.fd);
             continue;
@@ -713,8 +629,7 @@ int connection_handler(Config &cfg){
               crnt_client.tw_bytes = 0;
               crnt_client.w_bytes = 0;
 
-              // crnt_client.rsp.responc.clear(); //old
-              std::string().swap(crnt_client.rsp.responc); //new
+              std::string().swap(crnt_client.rsp.responc);
 
               crnt_client.parser.reset();
               crnt_client.response_buffer.clear();
@@ -729,7 +644,7 @@ int connection_handler(Config &cfg){
       }
       
     
-    } // for()
+    }
 
     for (std::map<int, Client>::iterator it = clients.begin();
          it != clients.end(); ++it)
@@ -752,8 +667,8 @@ int connection_handler(Config &cfg){
           sk_close_pipe(cgi.stdin_write_fd, pipes, pollfds);
           sk_close_pipe(cgi.stdout_read_fd, pipes, pollfds);
 
-          std::string().swap(client.parsed_req.body); //new
-          std::string().swap(cgi.raw_output); //new  -> both free mem
+          std::string().swap(client.parsed_req.body);
+          std::string().swap(cgi.raw_output);
 
           if(cgi.pid > 0 && !cgi.child_reaped) {
             kill(cgi.pid, SIGKILL);
@@ -802,7 +717,7 @@ int connection_handler(Config &cfg){
         sk_close_pipe(cgi.stdin_write_fd, pipes, pollfds);
         sk_close_pipe(cgi.stdout_read_fd, pipes, pollfds);
 
-        std::string().swap(client.parsed_req.body); //new
+        std::string().swap(client.parsed_req.body);
 
         ft_cgi_finish(client);
 
@@ -859,7 +774,7 @@ int connection_handler(Config &cfg){
         i++;
     }
     
-  } // while()
+  }
    return 0;  
 }
 

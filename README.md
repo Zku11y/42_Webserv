@@ -342,4 +342,4 @@ The session system demonstrates how state can be maintained across otherwise sta
 - Understanding HTTP semantics, routing, filesystem handling, CGI communication and session lifecycles.
 - Planning the resource-handling flow and discussing integration between the server event loop, HTTP parser and response builder.
 - Preparing stress tests, memory leak tests and functional tests to verify server stability and correctness.
-
+- Writing a 3D model renderer in Three.js to render the server room.
